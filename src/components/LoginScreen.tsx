@@ -11,12 +11,14 @@ import {
   Sparkles, 
   Zap, 
   CheckCircle2,
-  PhoneCall
+  PhoneCall,
+  User
 } from 'lucide-react';
 
 export const LoginScreen: React.FC = () => {
   const { login } = useFinancial();
   
+  const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -51,17 +53,18 @@ export const LoginScreen: React.FC = () => {
 
     setIsLoading(true);
     setTimeout(() => {
-      login(phone, password, rememberMe);
+      login(phone, password, rememberMe, name.trim() || undefined);
       setIsLoading(false);
     }, 350);
   };
 
   const handleQuickDemo = () => {
     setPhone('(11) 98765-4321');
+    setName('Motorista');
     setPassword('driver2026');
     setIsLoading(true);
     setTimeout(() => {
-      login('(11) 98765-4321', 'driver2026', true);
+      login('(11) 98765-4321', 'driver2026', true, 'Motorista');
       setIsLoading(false);
     }, 250);
   };
@@ -123,6 +126,26 @@ export const LoginScreen: React.FC = () => {
 
           {/* Login Form */}
           <form onSubmit={handleFormSubmit} className="space-y-4">
+            {/* Driver Name (Optional on login) */}
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-cyan-400" />
+                  Seu Nome ou Apelido
+                </span>
+                <span className="text-[10px] text-slate-500 font-normal">Opcional</span>
+              </label>
+              <div className="relative">
+                <input
+                  type="text"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Ex: Carlos, Maria, Beto"
+                  className="w-full bg-[#050B1A] border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white placeholder:text-slate-600 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400 transition-all"
+                />
+              </div>
+            </div>
+
             {/* Phone Number Field */}
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center justify-between">

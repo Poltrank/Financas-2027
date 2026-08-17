@@ -3,9 +3,9 @@ import { getTodayString } from './dateUtils';
 
 export const initialProfile: UserProfile = {
   id: 'user_default',
-  name: 'Carlos Alberto Silva',
-  nickname: 'Carlão do Uber',
-  vehicleModel: 'Chevrolet Onix Plus 1.0 Turbo',
+  name: 'Motorista',
+  nickname: '',
+  vehicleModel: 'Onix Plus 1.0',
   vehicleYear: '2023',
   engineType: 'combustao',
   fuelType: 'flex',
@@ -18,12 +18,12 @@ export const initialProfile: UserProfile = {
   insuranceMonthly: 280,
   vehicleMonthlyPayment: 1450,
   internetMonthly: 79.90,
-  maintenanceEstimated: 180,
-  tiresEstimated: 120,
-  oilChangeEstimated: 90,
+  maintenanceEstimated: 0,
+  tiresEstimated: 0,
+  oilChangeEstimated: 0,
   allowRanking: false,
-  initialReserveBalance: 650, // R$ 650 já em reserva de emergência/caixa
-  reserveFundBalance: 650,
+  initialReserveBalance: 0,
+  reserveFundBalance: 0,
 };
 
 export const initialCreditCards: CreditCard[] = [

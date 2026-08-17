@@ -72,25 +72,37 @@ export const Navbar: React.FC = () => {
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-2">
         {/* Brand & Driver info */}
         <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-          <button
-            onClick={() => setActiveTab('dashboard')}
-            className="flex items-center gap-2 text-left group focus:outline-none cursor-pointer min-w-0"
-          >
-            <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-[#00D1B2] to-cyan-500 flex items-center justify-center shadow-md shadow-[#00D1B2]/20 text-slate-950 font-black text-sm sm:text-base group-hover:scale-105 transition-transform flex-shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              onClick={() => setActiveTab('dashboard')}
+              className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-[#00D1B2] to-cyan-500 flex items-center justify-center shadow-md shadow-[#00D1B2]/20 text-slate-950 font-black text-sm sm:text-base hover:scale-105 transition-transform flex-shrink-0 cursor-pointer"
+              title="Ir para o Painel Principal"
+            >
               C
-            </div>
+            </button>
             <div className="min-w-0">
               <div className="flex items-center gap-1.5">
-                <span className="font-bold tracking-tight text-white text-xs sm:text-base">CPMA</span>
+                <button
+                  onClick={() => setActiveTab('dashboard')}
+                  className="font-bold tracking-tight text-white text-xs sm:text-base hover:text-[#00D1B2] transition-colors cursor-pointer"
+                >
+                  CPMA
+                </button>
                 <span className="text-[8px] sm:text-[9px] uppercase font-semibold px-1 sm:px-1.5 py-0.5 rounded bg-[#00D1B2]/15 text-[#00D1B2] border border-[#00D1B2]/30 hidden xs:inline-block">
                   Motoristas
                 </span>
               </div>
-              <p className="text-[10px] sm:text-[11px] text-slate-400 truncate max-w-[95px] xs:max-w-[130px] sm:max-w-[200px]">
-                <span className="text-slate-300 font-medium">{profile.nickname || profile.name}</span>
-              </p>
+              <button
+                onClick={() => setActiveTab('profile')}
+                className="text-[10px] sm:text-[11px] text-slate-400 hover:text-white truncate max-w-[95px] xs:max-w-[130px] sm:max-w-[200px] flex items-center gap-1 cursor-pointer transition-colors group"
+                title="Clique para editar seu nome e configurações"
+              >
+                <span className="text-slate-300 font-medium group-hover:text-[#00D1B2] transition-colors">
+                  {profile.nickname || profile.name || 'Definir Nome'}
+                </span>
+              </button>
             </div>
-          </button>
+          </div>
 
           {/* Vehicle mini pill (hidden on small screens) */}
           <div className="hidden lg:flex items-center gap-1.5 text-xs text-slate-400 bg-[#050B1A]/80 border border-white/5 px-2.5 py-1 rounded-full">

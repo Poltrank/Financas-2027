@@ -283,7 +283,7 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     return () => clearTimeout(timer);
   }, [profile, expenses, creditCards, dailyEarnings, isLoggedIn, authUser?.phone]);
 
-  const login = (phone: string, password?: string, rememberMe: boolean = true) => {
+  const login = (phone: string, password?: string, rememberMe: boolean = true, driverName?: string, driverNickname?: string) => {
     const user: AuthUser = {
       phone: phone.trim(),
       isLoggedIn: true,
@@ -298,10 +298,12 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       sessionStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify(user));
     }
 
-    // Also update driver profile phone if not set or default
+    // Also update driver profile phone and name if provided
     setProfile((prev) => ({
       ...prev,
       phone: phone.trim(),
+      name: driverName?.trim() ? driverName.trim() : prev.name,
+      nickname: driverNickname?.trim() ? driverNickname.trim() : (driverName?.trim() ? driverName.trim() : prev.nickname),
     }));
   };
 

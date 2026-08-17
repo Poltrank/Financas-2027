@@ -37,7 +37,7 @@ export const ProfileSettingsView: React.FC = () => {
   } = useFinancial();
 
   // Basic Personal Info
-  const [name, setName] = useState(profile.name);
+  const [name, setName] = useState(profile.name || '');
   const [phone, setPhone] = useState(profile.phone || authUser?.phone || '');
   const [nickname, setNickname] = useState(profile.nickname || '');
 
@@ -52,11 +52,6 @@ export const ProfileSettingsView: React.FC = () => {
   const [insuranceMonthly, setInsuranceMonthly] = useState(String(profile.insuranceMonthly ?? 280));
   const [vehicleMonthlyPayment, setVehicleMonthlyPayment] = useState(String(profile.vehicleMonthlyPayment ?? 1450));
   const [internetMonthly, setInternetMonthly] = useState(String(profile.internetMonthly ?? 79.9));
-
-  // Apenas se for à vista:
-  const [maintenanceEstimated, setMaintenanceEstimated] = useState(String(profile.maintenanceEstimated ?? 180));
-  const [tiresEstimated, setTiresEstimated] = useState(String(profile.tiresEstimated ?? 120));
-  const [oilChangeEstimated, setOilChangeEstimated] = useState(String(profile.oilChangeEstimated ?? 90));
 
   // Goal settings
   const [goalType, setGoalType] = useState<GoalType>(profile.goalType || 'liquida');
@@ -76,7 +71,7 @@ export const ProfileSettingsView: React.FC = () => {
     e.preventDefault();
 
     const vehicleData = {
-      name: name.trim() || 'Motorista Parceiro',
+      name: name.trim() || 'Motorista',
       phone: phone.trim() || undefined,
       nickname: nickname.trim() || undefined,
       vehicleModel: vehicleModel.trim() || undefined,
@@ -87,9 +82,9 @@ export const ProfileSettingsView: React.FC = () => {
       insuranceMonthly: parseFloat(insuranceMonthly) || 0,
       vehicleMonthlyPayment: !isAVista ? (parseFloat(vehicleMonthlyPayment) || 0) : 0,
       internetMonthly: parseFloat(internetMonthly) || 0,
-      maintenanceEstimated: isAVista ? (parseFloat(maintenanceEstimated) || 0) : 0,
-      tiresEstimated: isAVista ? (parseFloat(tiresEstimated) || 0) : 0,
-      oilChangeEstimated: isAVista && !isElectric ? (parseFloat(oilChangeEstimated) || 0) : 0,
+      maintenanceEstimated: 0,
+      tiresEstimated: 0,
+      oilChangeEstimated: 0,
       goalType,
       monthlyGoalNet: parseFloat(monthlyGoalNet) || 5000,
       monthlyGoalGross: parseFloat(monthlyGoalGross) || 9500,
@@ -154,7 +149,48 @@ export const ProfileSettingsView: React.FC = () => {
 
       {/* Form */}
       <form onSubmit={handleSubmit} className="space-y-5">
-        {/* 1. SEÇÃO META DE SALÁRIO (BRUTA OU LÍQUIDA) */}
+        {/* 1. SEÇÃO IDENTIFICAÇÃO DO MOTORISTA */}
+        <div className="bg-[#0E1629] border border-cyan-500/30 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+              <User className="w-4 h-4 text-[#00D1B2]" />
+              Identificação do Motorista
+            </h3>
+            <span className="text-[10px] text-[#00D1B2] font-semibold">Exibição no Topo e Painel</span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-slate-400 mb-1 font-semibold">
+                Seu Nome Completo
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="Ex: Carlos Alberto, Maria Souza"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full bg-[#050B1A] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#00D1B2]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs text-slate-400 mb-1 font-semibold flex items-center justify-between">
+                <span>Como quer ser chamado (Apelido no topo)</span>
+                <span className="text-[10px] text-cyan-400 font-normal">Substitui o topo</span>
+              </label>
+              <input
+                type="text"
+                placeholder="Ex: Carlão, Beto, Mari"
+                value={nickname}
+                onChange={(e) => setNickname(e.target.value)}
+                className="w-full bg-[#050B1A] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-cyan-400"
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* 2. SEÇÃO META DE SALÁRIO (BRUTA OU LÍQUIDA) */}
         <div className="bg-[#0E1629] border border-white/5 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
@@ -439,90 +475,6 @@ export const ProfileSettingsView: React.FC = () => {
               </div>
             </div>
           </div>
-
-          {/* 4. OPÇÕES SÓ SE FOR À VISTA */}
-          {isAVista ? (
-            <div className="bg-[#050B1A] border border-[#00D1B2]/30 rounded-xl p-3.5 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#00D1B2] uppercase tracking-wider flex items-center gap-1.5">
-                  <Wrench className="w-3.5 h-3.5" />
-                  Opções Só Se For À Vista (Carro Próprio)
-                </span>
-                <span className="text-[10px] bg-[#00D1B2]/10 text-[#00D1B2] px-2 py-0.5 rounded-full font-bold">
-                  Provisão Mensal
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {/* Revisão do carro */}
-                <div>
-                  <label className="block text-xs text-slate-300 mb-1 font-semibold flex items-center gap-1">
-                    <Wrench className="w-3 h-3 text-cyan-400" />
-                    Revisão do Carro
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 font-bold">R$</span>
-                    <input
-                      type="number"
-                      step="10"
-                      value={maintenanceEstimated}
-                      onChange={(e) => setMaintenanceEstimated(e.target.value)}
-                      placeholder="180.00"
-                      className="w-full bg-[#0E1629] border border-white/10 rounded-xl pl-8 pr-3.5 py-2 text-sm text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
-                    />
-                  </div>
-                </div>
-
-                {/* Pneu */}
-                <div>
-                  <label className="block text-xs text-slate-300 mb-1 font-semibold flex items-center gap-1">
-                    <Disc className="w-3 h-3 text-amber-400" />
-                    Pneu
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 font-bold">R$</span>
-                    <input
-                      type="number"
-                      step="10"
-                      value={tiresEstimated}
-                      onChange={(e) => setTiresEstimated(e.target.value)}
-                      placeholder="120.00"
-                      className="w-full bg-[#0E1629] border border-white/10 rounded-xl pl-8 pr-3.5 py-2 text-sm text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
-                    />
-                  </div>
-                </div>
-
-                {/* Troca de óleo */}
-                <div>
-                  <label className="block text-xs text-slate-300 mb-1 font-semibold flex items-center gap-1">
-                    <Droplet className="w-3 h-3 text-rose-400" />
-                    Troca de Óleo
-                  </label>
-                  {isElectric ? (
-                    <div className="w-full bg-[#0E1629]/60 border border-white/5 rounded-xl px-3 py-2 text-xs text-slate-400 italic">
-                      Não se aplica (Elétrico)
-                    </div>
-                  ) : (
-                    <div className="relative">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 font-bold">R$</span>
-                      <input
-                        type="number"
-                        step="10"
-                        value={oilChangeEstimated}
-                        onChange={(e) => setOilChangeEstimated(e.target.value)}
-                        placeholder="90.00"
-                        className="w-full bg-[#0E1629] border border-white/10 rounded-xl pl-8 pr-3.5 py-2 text-sm text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="p-3 bg-[#050B1A] border border-white/5 rounded-xl text-xs text-slate-400">
-              ℹ️ As opções de <strong>Revisão do Carro, Pneu e Troca de Óleo</strong> são ativadas quando o veículo é <strong>À Vista / Próprio Quitado</strong>.
-            </div>
-          )}
 
           {/* Sync toggle */}
           <div className="pt-1">

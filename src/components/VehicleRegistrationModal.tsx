@@ -39,11 +39,6 @@ export const VehicleRegistrationModal: React.FC = () => {
   const [vehicleMonthlyPayment, setVehicleMonthlyPayment] = useState<number>(profile.vehicleMonthlyPayment ?? 1450);
   const [internetMonthly, setInternetMonthly] = useState<number>(profile.internetMonthly ?? 79.9);
 
-  // Apenas se for à vista / próprio:
-  const [maintenanceEstimated, setMaintenanceEstimated] = useState<number>(profile.maintenanceEstimated ?? 180);
-  const [tiresEstimated, setTiresEstimated] = useState<number>(profile.tiresEstimated ?? 120);
-  const [oilChangeEstimated, setOilChangeEstimated] = useState<number>(profile.oilChangeEstimated ?? 90);
-
   const [syncExpenses, setSyncExpenses] = useState(true);
 
   // Sync state whenever modal opens
@@ -57,9 +52,6 @@ export const VehicleRegistrationModal: React.FC = () => {
       setInsuranceMonthly(profile.insuranceMonthly ?? 280);
       setVehicleMonthlyPayment(profile.vehicleMonthlyPayment ?? 1450);
       setInternetMonthly(profile.internetMonthly ?? 79.9);
-      setMaintenanceEstimated(profile.maintenanceEstimated ?? 180);
-      setTiresEstimated(profile.tiresEstimated ?? 120);
-      setOilChangeEstimated(profile.oilChangeEstimated ?? 90);
     }
   }, [isVehicleModalOpen, profile]);
 
@@ -72,8 +64,7 @@ export const VehicleRegistrationModal: React.FC = () => {
   const totalCarMonthly = 
     (insuranceMonthly || 0) +
     (!isAVista ? (vehicleMonthlyPayment || 0) : 0) +
-    (internetMonthly || 0) +
-    (isAVista ? (maintenanceEstimated || 0) + (tiresEstimated || 0) + (!isElectric ? (oilChangeEstimated || 0) : 0) : 0);
+    (internetMonthly || 0);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,9 +79,9 @@ export const VehicleRegistrationModal: React.FC = () => {
         insuranceMonthly: Number(insuranceMonthly) || 0,
         vehicleMonthlyPayment: !isAVista ? (Number(vehicleMonthlyPayment) || 0) : 0,
         internetMonthly: Number(internetMonthly) || 0,
-        maintenanceEstimated: isAVista ? (Number(maintenanceEstimated) || 0) : 0,
-        tiresEstimated: isAVista ? (Number(tiresEstimated) || 0) : 0,
-        oilChangeEstimated: isAVista && !isElectric ? (Number(oilChangeEstimated) || 0) : 0,
+        maintenanceEstimated: 0,
+        tiresEstimated: 0,
+        oilChangeEstimated: 0,
       },
       syncExpenses
     );
@@ -323,99 +314,6 @@ export const VehicleRegistrationModal: React.FC = () => {
               </div>
             </div>
           </div>
-
-          {/* 4. OPÇÕES SÓ SE FOR À VISTA */}
-          {isAVista ? (
-            <div className="bg-[#050B1A] border border-[#00D1B2]/30 rounded-xl p-3.5 space-y-3 animate-in fade-in">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#00D1B2] uppercase tracking-wider flex items-center gap-1.5">
-                  <Wrench className="w-3.5 h-3.5" />
-                  Opções de Manutenção (Carro À Vista / Próprio)
-                </span>
-                <span className="text-[10px] bg-[#00D1B2]/10 text-[#00D1B2] px-2 py-0.5 rounded-full font-bold">
-                  Provisão Mensal
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                {/* Revisão do carro */}
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-bold text-slate-300 flex items-center gap-1">
-                    <Wrench className="w-3 h-3 text-cyan-400" />
-                    Revisão do Carro
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">R$</span>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      step="10"
-                      value={maintenanceEstimated || ''}
-                      onChange={(e) => setMaintenanceEstimated(parseFloat(e.target.value) || 0)}
-                      placeholder="180"
-                      className="w-full bg-[#0E1629] border border-white/10 rounded-xl pl-7 pr-2.5 py-2 text-xs font-bold text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
-                    />
-                  </div>
-                </div>
-
-                {/* Pneu */}
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-bold text-slate-300 flex items-center gap-1">
-                    <Disc className="w-3 h-3 text-amber-400" />
-                    Pneu
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">R$</span>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      step="10"
-                      value={tiresEstimated || ''}
-                      onChange={(e) => setTiresEstimated(parseFloat(e.target.value) || 0)}
-                      placeholder="120"
-                      className="w-full bg-[#0E1629] border border-white/10 rounded-xl pl-7 pr-2.5 py-2 text-xs font-bold text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
-                    />
-                  </div>
-                </div>
-
-                {/* Troca de óleo */}
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-bold text-slate-300 flex items-center gap-1">
-                    <Droplet className="w-3 h-3 text-rose-400" />
-                    Troca de Óleo
-                  </label>
-                  {isElectric ? (
-                    <div className="w-full bg-[#0E1629]/60 border border-white/5 rounded-xl px-2 py-2 text-[10px] text-slate-400 italic">
-                      Não se aplica (Elétrico)
-                    </div>
-                  ) : (
-                    <div className="relative">
-                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">R$</span>
-                      <input
-                        type="number"
-                        inputMode="numeric"
-                        step="10"
-                        value={oilChangeEstimated || ''}
-                        onChange={(e) => setOilChangeEstimated(parseFloat(e.target.value) || 0)}
-                        placeholder="90"
-                        className="w-full bg-[#0E1629] border border-white/10 rounded-xl pl-7 pr-2.5 py-2 text-xs font-bold text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
-                      />
-                    </div>
-                  )}
-                </div>
-              </div>
-              <p className="text-[10px] text-slate-400 leading-tight">
-                💡 O CPMA reserva essa fatia mês a mês para você não ser pego de surpresa na hora de trocar pneus ou fazer revisão.
-              </p>
-            </div>
-          ) : (
-            <div className="p-3 bg-[#050B1A] border border-white/5 rounded-xl text-[11px] text-slate-400 flex items-center gap-2">
-              <Info className="w-4 h-4 text-slate-500 flex-shrink-0" />
-              <span>
-                As opções de provisão de <strong>Revisão, Pneu e Troca de Óleo</strong> são habilitadas quando a situação é <strong>À Vista / Próprio</strong>.
-              </span>
-            </div>
-          )}
 
           {/* Sync Checkbox */}
           <div className="pt-1">
