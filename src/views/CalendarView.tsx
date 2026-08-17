@@ -8,11 +8,13 @@ import {
   CreditCard as CardIcon, 
   CheckCircle2, 
   TrendingUp, 
-  Plus,
-  Clock,
-  Check,
-  CalendarPlus,
-  Edit3
+  Plus, 
+  Clock, 
+  Check, 
+  CalendarPlus, 
+  Edit3,
+  Trash2,
+  AlertCircle
 } from 'lucide-react';
 import { formatCurrency, formatShortDateBR, getDaysInMonth, getTodayString } from '../utils/dateUtils';
 import { Expense, CreditCard } from '../types';
@@ -30,6 +32,8 @@ export const CalendarView: React.FC = () => {
     setEditingCard,
     setIsAddCardModalOpen,
     setPartialPaymentTarget,
+    deleteExpense,
+    deleteCreditCard,
   } = useFinancial();
 
   // Current viewed month and year
@@ -37,6 +41,12 @@ export const CalendarView: React.FC = () => {
   const [selectedYear, setSelectedYear] = useState<number>(currY || new Date().getFullYear());
   const [selectedMonth, setSelectedMonth] = useState<number>(currM || (new Date().getMonth() + 1)); // 1-12
   const [selectedDay, setSelectedDay] = useState<number>(parseInt(simulatedDate.split('-')[2], 10) || 18);
+  const [obligationToDelete, setObligationToDelete] = useState<{
+    id: string;
+    type: 'card' | 'expense';
+    name: string;
+    rawItem: Expense | CreditCard;
+  } | null>(null);
 
   const monthsNames = [
     'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -463,6 +473,21 @@ export const CalendarView: React.FC = () => {
                         <Edit3 className="w-3 h-3" />
                         <span>{ob.isPaid ? 'Ver' : 'Editar'}</span>
                       </button>
+
+                      <button
+                        onClick={() => {
+                          setObligationToDelete({
+                            id: ob.id,
+                            type: ob.type,
+                            name: ob.name,
+                            rawItem: ob.rawItem,
+                          });
+                        }}
+                        className="p-1.5 rounded-lg bg-[#0E1629] hover:bg-[#FF3860]/15 text-slate-500 hover:text-[#FF3860] border border-white/5 hover:border-[#FF3860]/30 transition-all cursor-pointer shrink-0"
+                        title="Excluir"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
                     </div>
                   </div>
                 ))}
@@ -471,6 +496,56 @@ export const CalendarView: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* In-App Delete Confirmation Modal */}
+      {obligationToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-[#0E1629] border border-[#FF3860]/30 rounded-2xl p-5 w-full max-w-md shadow-2xl space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-[#FF3860]/15 text-[#FF3860] border border-[#FF3860]/30 shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-base font-bold text-white">
+                  Excluir {obligationToDelete.type === 'card' ? 'Cartão' : 'Despesa'}?
+                </h4>
+                <p className="text-xs text-slate-400">
+                  Esta ação removerá o item permanentemente
+                </p>
+              </div>
+            </div>
+
+            <p className="text-sm text-slate-200 bg-[#050B1A] p-3 rounded-xl border border-white/5">
+              Tem certeza que deseja excluir permanentemente <strong className="text-white">"{obligationToDelete.name}"</strong>?
+            </p>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setObligationToDelete(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (obligationToDelete.type === 'card') {
+                    deleteCreditCard(obligationToDelete.rawItem.id);
+                  } else {
+                    deleteExpense(obligationToDelete.rawItem.id);
+                  }
+                  setObligationToDelete(null);
+                }}
+                className="px-4 py-2 rounded-xl bg-[#FF3860] hover:bg-[#e03153] text-white text-xs font-bold transition-all shadow-md shadow-[#FF3860]/20 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Sim, Excluir</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

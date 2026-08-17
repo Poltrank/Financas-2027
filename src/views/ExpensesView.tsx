@@ -30,6 +30,7 @@ export const ExpensesView: React.FC = () => {
 
   const [activeFilter, setActiveFilter] = useState<'all' | 'pending' | 'paid' | 'monthly' | 'annual' | 'vehicle'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
 
   const vehicleCategories = ['financiamento', 'aluguel', 'seguro', 'ipva', 'licenciamento', 'manutencao', 'oleo', 'pneus', 'combustivel'];
 
@@ -236,11 +237,7 @@ export const ExpensesView: React.FC = () => {
                       <Edit className="w-3.5 h-3.5" />
                     </button>
                     <button
-                      onClick={() => {
-                        if (confirm(`Deseja excluir a despesa "${exp.name}"?`)) {
-                          deleteExpense(exp.id);
-                        }
-                      }}
+                      onClick={() => setExpenseToDelete(exp)}
                       className="p-1.5 rounded-lg text-slate-500 hover:text-[#FF3860] hover:bg-[#FF3860]/10 transition-colors cursor-pointer"
                       title="Excluir"
                     >
@@ -301,6 +298,53 @@ export const ExpensesView: React.FC = () => {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* In-App Delete Confirmation Modal */}
+      {expenseToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+          <div className="bg-[#0E1629] border border-[#FF3860]/30 rounded-2xl p-5 w-full max-w-md shadow-2xl space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-[#FF3860]/15 text-[#FF3860] border border-[#FF3860]/30 shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h4 className="text-base font-bold text-white">
+                  Excluir Despesa?
+                </h4>
+                <p className="text-xs text-slate-400">
+                  Esta ação removerá a conta permanentemente
+                </p>
+              </div>
+            </div>
+
+            <p className="text-sm text-slate-200 bg-[#050B1A] p-3 rounded-xl border border-white/5">
+              Tem certeza que deseja excluir <strong className="text-white">"{expenseToDelete.name}"</strong>?
+              As metas de faturamento e gargalos diários serão recalculados.
+            </p>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setExpenseToDelete(null)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  deleteExpense(expenseToDelete.id);
+                  setExpenseToDelete(null);
+                }}
+                className="px-4 py-2 rounded-xl bg-[#FF3860] hover:bg-[#e03153] text-white text-xs font-bold transition-all shadow-md shadow-[#FF3860]/20 flex items-center gap-1.5 cursor-pointer"
+              >
+                <Trash2 className="w-4 h-4" />
+                <span>Sim, Excluir</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -35,8 +35,13 @@ export const AddCreditCardModal: React.FC = () => {
   const [limit, setLimit] = useState('');
   const [notes, setNotes] = useState('');
 
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
   useEffect(() => {
-    if (!isAddCardModalOpen) return;
+    if (!isAddCardModalOpen) {
+      setShowDeleteConfirm(false);
+      return;
+    }
     if (editingCard) {
       setName(editingCard.name);
       setBrandColor(editingCard.brandColor || '#820ad1');
@@ -45,6 +50,7 @@ export const AddCreditCardModal: React.FC = () => {
       setCurrentInvoice(String(editingCard.currentInvoice));
       setLimit(editingCard.limit ? String(editingCard.limit) : '');
       setNotes(editingCard.notes || '');
+      setShowDeleteConfirm(false);
     } else {
       setName('');
       setBrandColor('#820ad1');
@@ -53,6 +59,7 @@ export const AddCreditCardModal: React.FC = () => {
       setCurrentInvoice('');
       setLimit('');
       setNotes('');
+      setShowDeleteConfirm(false);
     }
   }, [isAddCardModalOpen, editingCard]);
 
@@ -92,13 +99,12 @@ export const AddCreditCardModal: React.FC = () => {
     setEditingCard(null);
   };
 
-  const handleDelete = () => {
+  const handleConfirmDelete = () => {
     if (!editingCard) return;
-    if (confirm(`Tem certeza que deseja remover o cartão "${editingCard.name}"?`)) {
-      deleteCreditCard(editingCard.id);
-      setIsAddCardModalOpen(false);
-      setEditingCard(null);
-    }
+    deleteCreditCard(editingCard.id);
+    setIsAddCardModalOpen(false);
+    setEditingCard(null);
+    setShowDeleteConfirm(false);
   };
 
   if (!isAddCardModalOpen) return null;
@@ -267,16 +273,46 @@ export const AddCreditCardModal: React.FC = () => {
             />
           </div>
 
+          {/* In-Modal Delete Confirmation */}
+          {editingCard && showDeleteConfirm && (
+            <div className="p-3.5 rounded-xl bg-[#FF3860]/10 border border-[#FF3860]/30 space-y-2 animate-in fade-in">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#FF3860]">
+                <Trash2 className="w-4 h-4 shrink-0" />
+                <span>Remover cartão "{editingCard.name}"?</span>
+              </div>
+              <p className="text-[11px] text-slate-300">
+                Esta ação removerá a fatura e previsões financeiras deste cartão permanentemente.
+              </p>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleConfirmDelete}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#FF3860] hover:bg-[#e03153] text-white text-xs font-bold transition-all shadow-md shadow-[#FF3860]/20 cursor-pointer flex items-center gap-1"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Sim, Excluir Cartão</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteConfirm(false)}
+                  className="px-3 py-1.5 rounded-lg bg-[#050B1A] hover:bg-slate-800 text-slate-300 border border-white/10 text-xs font-medium transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Footer Actions */}
           <div className="pt-3 border-t border-white/5 flex items-center justify-between">
             {editingCard ? (
               <button
                 type="button"
-                onClick={handleDelete}
+                onClick={() => setShowDeleteConfirm(true)}
                 className="px-3 py-2 rounded-xl text-[#FF3860] hover:bg-[#FF3860]/10 border border-[#FF3860]/20 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                Excluir
+                <span>Excluir Cartão</span>
               </button>
             ) : <div />}
 

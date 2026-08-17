@@ -48,8 +48,13 @@ export const AddExpenseModal: React.FC = () => {
   const [dueYear, setDueYear] = useState('2026');
   const [notes, setNotes] = useState('');
 
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+
   useEffect(() => {
-    if (!isAddExpenseModalOpen) return;
+    if (!isAddExpenseModalOpen) {
+      setShowDeleteConfirm(false);
+      return;
+    }
 
     const refDate = expenseModalInitialDate || simulatedDate || new Date().toISOString().slice(0, 10);
     const [y, m, d] = refDate.split('-');
@@ -64,6 +69,7 @@ export const AddExpenseModal: React.FC = () => {
       setDueMonth(String(editingExpense.dueMonth || parseInt(m, 10)));
       setDueYear(String(editingExpense.dueYear || parseInt(y, 10)));
       setNotes(editingExpense.notes || '');
+      setShowDeleteConfirm(false);
     } else {
       setName('');
       setCategory('outros');
@@ -74,6 +80,7 @@ export const AddExpenseModal: React.FC = () => {
       setDueMonth(String(parseInt(m, 10)));
       setDueYear(String(parseInt(y, 10)));
       setNotes('');
+      setShowDeleteConfirm(false);
     }
   }, [isAddExpenseModalOpen, editingExpense, expenseModalInitialDate, simulatedDate]);
 
@@ -123,14 +130,13 @@ export const AddExpenseModal: React.FC = () => {
     setExpenseModalInitialDate(null);
   };
 
-  const handleDelete = () => {
+  const handleConfirmDelete = () => {
     if (!editingExpense) return;
-    if (confirm(`Tem certeza que deseja excluir "${editingExpense.name}"?`)) {
-      deleteExpense(editingExpense.id);
-      setIsAddExpenseModalOpen(false);
-      setEditingExpense(null);
-      setExpenseModalInitialDate(null);
-    }
+    deleteExpense(editingExpense.id);
+    setIsAddExpenseModalOpen(false);
+    setEditingExpense(null);
+    setExpenseModalInitialDate(null);
+    setShowDeleteConfirm(false);
   };
 
   if (!isAddExpenseModalOpen) return null;
@@ -439,16 +445,46 @@ export const AddExpenseModal: React.FC = () => {
             />
           </div>
 
+          {/* In-Modal Delete Confirmation */}
+          {editingExpense && showDeleteConfirm && (
+            <div className="p-3.5 rounded-xl bg-[#FF3860]/10 border border-[#FF3860]/30 space-y-2 animate-in fade-in">
+              <div className="flex items-center gap-2 text-xs font-bold text-[#FF3860]">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>Excluir despesa "{editingExpense.name}"?</span>
+              </div>
+              <p className="text-[11px] text-slate-300">
+                Esta ação removerá a conta e suas previsões financeiras permanentemente.
+              </p>
+              <div className="flex items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handleConfirmDelete}
+                  className="px-3.5 py-1.5 rounded-lg bg-[#FF3860] hover:bg-[#e03153] text-white text-xs font-bold transition-all shadow-md shadow-[#FF3860]/20 cursor-pointer flex items-center gap-1"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Sim, Excluir Definitivamente</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteConfirm(false)}
+                  className="px-3 py-1.5 rounded-lg bg-[#050B1A] hover:bg-slate-800 text-slate-300 border border-white/10 text-xs font-medium transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Footer Actions */}
           <div className="pt-3 border-t border-white/5 flex items-center justify-between">
             {editingExpense ? (
               <button
                 type="button"
-                onClick={handleDelete}
+                onClick={() => setShowDeleteConfirm(true)}
                 className="px-3 py-2 rounded-xl text-[#FF3860] hover:bg-[#FF3860]/10 border border-[#FF3860]/20 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                Excluir
+                <span>Excluir Despesa</span>
               </button>
             ) : <div />}
 
