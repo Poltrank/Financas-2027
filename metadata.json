@@ -1,0 +1,6 @@
+{
+  "name": "CPMA — Controle Financeiro para Motoristas",
+  "description": "Sistema inteligente de controle financeiro, planejamento de metas diárias por fluxo acumulado, gestão de cartões de crédito e despesas para motoristas de aplicativo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

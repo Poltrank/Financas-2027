@@ -1,0 +1,413 @@
+import React, { useState, useEffect } from 'react';
+import { useFinancial } from '../context/FinancialContext';
+import { Expense, ExpenseCategory, ExpenseFrequency } from '../types';
+import { X, Receipt, Check, Trash2, Calendar, HelpCircle } from 'lucide-react';
+import { formatCurrency } from '../utils/dateUtils';
+
+const CATEGORIES: { id: ExpenseCategory; label: string; icon: string }[] = [
+  { id: 'financiamento', label: 'Financiamento do Carro', icon: '🚗' },
+  { id: 'aluguel', label: 'Aluguel do Carro / Casa', icon: '🏠' },
+  { id: 'seguro', label: 'Seguro / Proteção Veicular', icon: '🛡️' },
+  { id: 'ipva', label: 'IPVA', icon: '📄' },
+  { id: 'licenciamento', label: 'Licenciamento Detran', icon: '📑' },
+  { id: 'manutencao', label: 'Manutenção / Mecânica', icon: '🔧' },
+  { id: 'oleo', label: 'Troca de Óleo e Filtros', icon: '🛢️' },
+  { id: 'pneus', label: 'Pneus / Alinhamento', icon: '🛞' },
+  { id: 'combustivel', label: 'Combustível Fixo', icon: '⛽' },
+  { id: 'internet', label: 'Internet / Celular 5G', icon: '📶' },
+  { id: 'energia', label: 'Energia Elétrica', icon: '⚡' },
+  { id: 'agua', label: 'Água / Saneamento', icon: '💧' },
+  { id: 'telefone', label: 'Telefone', icon: '📱' },
+  { id: 'alimentacao', label: 'Alimentação Fixa', icon: '🍔' },
+  { id: 'impostos', label: 'Impostos / MEI', icon: '🏛️' },
+  { id: 'outros', label: 'Outras Despesas', icon: '📦' },
+];
+
+export const AddExpenseModal: React.FC = () => {
+  const {
+    isAddExpenseModalOpen,
+    setIsAddExpenseModalOpen,
+    editingExpense,
+    setEditingExpense,
+    addExpense,
+    updateExpense,
+    deleteExpense,
+    profile
+  } = useFinancial();
+
+  const [name, setName] = useState('');
+  const [category, setCategory] = useState<ExpenseCategory>('financiamento');
+  const [amount, setAmount] = useState('');
+  const [frequency, setFrequency] = useState<ExpenseFrequency>('mensal');
+  const [dueDay, setDueDay] = useState('15');
+  const [dueMonth, setDueMonth] = useState('1');
+  const [dueYear, setDueYear] = useState(String(new Date().getFullYear()));
+  const [notes, setNotes] = useState('');
+
+  useEffect(() => {
+    if (!isAddExpenseModalOpen) return;
+    if (editingExpense) {
+      setName(editingExpense.name);
+      setCategory(editingExpense.category);
+      setAmount(String(editingExpense.amount));
+      setFrequency(editingExpense.frequency);
+      setDueDay(String(editingExpense.dueDay));
+      setDueMonth(String(editingExpense.dueMonth || 1));
+      setDueYear(String(editingExpense.dueYear || new Date().getFullYear()));
+      setNotes(editingExpense.notes || '');
+    } else {
+      setName('');
+      setCategory('financiamento');
+      setAmount('');
+      setFrequency('mensal');
+      setDueDay('15');
+      setDueMonth('1');
+      setDueYear(String(new Date().getFullYear()));
+      setNotes('');
+    }
+  }, [isAddExpenseModalOpen, editingExpense]);
+
+  const numAmount = parseFloat(amount) || 0;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (numAmount <= 0 || !name.trim()) return;
+
+    if (editingExpense) {
+      updateExpense(editingExpense.id, {
+        name: name.trim(),
+        category,
+        amount: numAmount,
+        frequency,
+        dueDay: parseInt(dueDay, 10) || 1,
+        dueMonth: frequency === 'anual' || frequency === 'unica' ? parseInt(dueMonth, 10) || 1 : undefined,
+        dueYear: frequency === 'unica' ? parseInt(dueYear, 10) || undefined : undefined,
+        notes: notes.trim() || undefined,
+      });
+    } else {
+      addExpense({
+        userId: profile.id,
+        name: name.trim(),
+        category,
+        amount: numAmount,
+        paidAmount: 0,
+        frequency,
+        dueDay: parseInt(dueDay, 10) || 1,
+        dueMonth: frequency === 'anual' || frequency === 'unica' ? parseInt(dueMonth, 10) || 1 : undefined,
+        dueYear: frequency === 'unica' ? parseInt(dueYear, 10) || undefined : undefined,
+        status: 'pendente',
+        notes: notes.trim() || undefined,
+      });
+    }
+
+    setIsAddExpenseModalOpen(false);
+    setEditingExpense(null);
+  };
+
+  const handleDelete = () => {
+    if (!editingExpense) return;
+    if (confirm(`Tem certeza que deseja excluir "${editingExpense.name}"?`)) {
+      deleteExpense(editingExpense.id);
+      setIsAddExpenseModalOpen(false);
+      setEditingExpense(null);
+    }
+  };
+
+  if (!isAddExpenseModalOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="bg-[#0E1629] border border-white/10 rounded-2xl w-full max-w-lg max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between p-4 sm:p-5 border-b border-white/5 bg-[#0E1629]">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2 rounded-xl bg-[#FF3860]/10 text-[#FF3860] border border-[#FF3860]/20">
+              <Receipt className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
+                {editingExpense ? 'Editar Despesa' : 'Nova Despesa'}
+              </h3>
+              <p className="text-xs text-slate-400">
+                Cadastre custos fixos, anuais ou manutenções do seu veículo
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => {
+              setIsAddExpenseModalOpen(false);
+              setEditingExpense(null);
+            }}
+            className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit} className="p-4 sm:p-5 overflow-y-auto space-y-4 text-slate-200">
+          {/* Frequency Selector */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              Tipo / Frequência da Despesa
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => setFrequency('mensal')}
+                className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                  frequency === 'mensal'
+                    ? 'bg-[#00D1B2]/20 border-[#00D1B2]/40 text-[#00D1B2] shadow-sm shadow-[#00D1B2]/20'
+                    : 'bg-[#050B1A] border-white/5 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                📅 Mensal
+              </button>
+              <button
+                type="button"
+                onClick={() => setFrequency('anual')}
+                className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                  frequency === 'anual'
+                    ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-300 shadow-sm shadow-cyan-500/20'
+                    : 'bg-[#050B1A] border-white/5 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                🏛️ Anual (IPVA...)
+              </button>
+              <button
+                type="button"
+                onClick={() => setFrequency('unica')}
+                className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                  frequency === 'unica'
+                    ? 'bg-purple-500/20 border-purple-500/40 text-purple-300 shadow-sm shadow-purple-500/20'
+                    : 'bg-[#050B1A] border-white/5 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                ⚡ Única / Eventual
+              </button>
+            </div>
+          </div>
+
+          {/* Name & Amount */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Nome da Despesa
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="Ex: Financiamento BV, IPVA 2027"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="w-full bg-[#050B1A] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#00D1B2] transition-colors"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                Valor Total (R$)
+              </label>
+              <div className="relative">
+                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500 font-bold">R$</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0.01"
+                  required
+                  placeholder="0,00"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  className="w-full bg-[#050B1A] border border-white/10 rounded-xl pl-9 pr-3.5 py-2 text-sm text-white font-mono-num font-bold focus:outline-none focus:border-[#00D1B2] transition-colors"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Category */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              Categoria
+            </label>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value as ExpenseCategory)}
+              className="w-full bg-[#050B1A] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#00D1B2] transition-colors cursor-pointer"
+            >
+              {CATEGORIES.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.icon} {cat.label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Due Date Details based on Frequency */}
+          <div className="p-3.5 rounded-xl bg-[#050B1A] border border-white/5 space-y-3">
+            <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider flex items-center gap-1.5">
+              <Calendar className="w-3.5 h-3.5" />
+              Configuração de Vencimento
+            </span>
+
+            {frequency === 'mensal' && (
+              <div>
+                <label className="block text-xs text-slate-400 mb-1">
+                  Dia do Vencimento Todo Mês (1 a 31)
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    min="1"
+                    max="31"
+                    required
+                    value={dueDay}
+                    onChange={(e) => setDueDay(e.target.value)}
+                    className="w-24 bg-[#0E1629] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white font-mono-num text-center focus:outline-none focus:border-[#00D1B2]"
+                  />
+                  <span className="text-xs text-slate-400">
+                    O sistema ajusta automaticamente para o último dia em meses curtos.
+                  </span>
+                </div>
+              </div>
+            )}
+
+            {frequency === 'anual' && (
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">Dia do Vencimento</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="31"
+                    required
+                    value={dueDay}
+                    onChange={(e) => setDueDay(e.target.value)}
+                    className="w-full bg-[#0E1629] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">Mês do Vencimento</label>
+                  <select
+                    value={dueMonth}
+                    onChange={(e) => setDueMonth(e.target.value)}
+                    className="w-full bg-[#0E1629] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white focus:outline-none focus:border-[#00D1B2] cursor-pointer"
+                  >
+                    {[
+                      'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+                      'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+                    ].map((mName, idx) => (
+                      <option key={idx + 1} value={idx + 1}>
+                        {idx + 1} - {mName}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
+
+            {frequency === 'unica' && (
+              <div className="grid grid-cols-3 gap-2">
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">Dia</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="31"
+                    required
+                    value={dueDay}
+                    onChange={(e) => setDueDay(e.target.value)}
+                    className="w-full bg-[#0E1629] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">Mês</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="12"
+                    required
+                    value={dueMonth}
+                    onChange={(e) => setDueMonth(e.target.value)}
+                    className="w-full bg-[#0E1629] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">Ano</label>
+                  <input
+                    type="number"
+                    min="2024"
+                    max="2035"
+                    required
+                    value={dueYear}
+                    onChange={(e) => setDueYear(e.target.value)}
+                    className="w-full bg-[#0E1629] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* Annual provision tip */}
+            {frequency === 'anual' && numAmount > 0 && (
+              <div className="text-xs text-cyan-300 bg-cyan-950/40 p-2.5 rounded-lg border border-cyan-500/20 flex items-start gap-2">
+                <HelpCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                <span>
+                  <strong>Dica CPMA:</strong> Para não sentir o peso no vencimento, sugerimos reservar aproximadamente <strong>{formatCurrency(numAmount / 12)} por mês</strong> ({formatCurrency(numAmount / 312)}/dia útil).
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Notes */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+              Observações Opcionais
+            </label>
+            <input
+              type="text"
+              placeholder="Ex: Parcela 12/36, pagar com Pix, etc."
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full bg-[#050B1A] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#00D1B2] transition-colors"
+            />
+          </div>
+
+          {/* Footer Actions */}
+          <div className="pt-3 border-t border-white/5 flex items-center justify-between">
+            {editingExpense ? (
+              <button
+                type="button"
+                onClick={handleDelete}
+                className="px-3 py-2 rounded-xl text-[#FF3860] hover:bg-[#FF3860]/10 border border-[#FF3860]/20 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                Excluir
+              </button>
+            ) : <div />}
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsAddExpenseModalOpen(false);
+                  setEditingExpense(null);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                className="px-5 py-2 rounded-xl bg-[#00D1B2] hover:bg-[#00c4a7] text-slate-950 font-bold text-xs sm:text-sm shadow-md shadow-[#00D1B2]/20 transition-all cursor-pointer flex items-center gap-1.5"
+              >
+                <Check className="w-4 h-4 stroke-[3]" />
+                {editingExpense ? 'Atualizar Despesa' : 'Salvar Despesa'}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
