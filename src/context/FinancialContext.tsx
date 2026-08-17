@@ -60,6 +60,9 @@ interface FinancialContextType {
   
   isAddExpenseModalOpen: boolean;
   setIsAddExpenseModalOpen: (open: boolean) => void;
+  expenseModalInitialDate: string | null;
+  setExpenseModalInitialDate: (date: string | null) => void;
+  openAddExpenseModalWithDate: (dateStr?: string) => void;
   editingExpense: Expense | null;
   setEditingExpense: (exp: Expense | null) => void;
   
@@ -160,10 +163,17 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [isVehicleModalOpen, setIsVehicleModalOpen] = useState(false);
   const [isAddEarningModalOpen, setIsAddEarningModalOpen] = useState(false);
   const [isAddExpenseModalOpen, setIsAddExpenseModalOpen] = useState(false);
+  const [expenseModalInitialDate, setExpenseModalInitialDate] = useState<string | null>(null);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [isAddCardModalOpen, setIsAddCardModalOpen] = useState(false);
   const [editingCard, setEditingCard] = useState<CreditCard | null>(null);
   const [partialPaymentTarget, setPartialPaymentTarget] = useState<{ type: 'expense' | 'card'; item: Expense | CreditCard } | null>(null);
+
+  const openAddExpenseModalWithDate = (dateStr?: string) => {
+    setEditingExpense(null);
+    setExpenseModalInitialDate(dateStr || simulatedDate || getTodayString());
+    setIsAddExpenseModalOpen(true);
+  };
 
   // Authentication persistence and methods
   const isLoggedIn = Boolean(authUser?.isLoggedIn);
@@ -672,6 +682,9 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setIsAddEarningModalOpen,
         isAddExpenseModalOpen,
         setIsAddExpenseModalOpen,
+        expenseModalInitialDate,
+        setExpenseModalInitialDate,
+        openAddExpenseModalWithDate,
         editingExpense,
         setEditingExpense,
         isAddCardModalOpen,

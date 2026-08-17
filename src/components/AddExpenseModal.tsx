@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useFinancial } from '../context/FinancialContext';
 import { Expense, ExpenseCategory, ExpenseFrequency } from '../types';
-import { X, Receipt, Check, Trash2, Calendar, HelpCircle } from 'lucide-react';
-import { formatCurrency } from '../utils/dateUtils';
+import { X, Receipt, Check, Trash2, Calendar, HelpCircle, CheckCircle2, AlertCircle } from 'lucide-react';
+import { formatCurrency, formatShortDateBR } from '../utils/dateUtils';
 
 const CATEGORIES: { id: ExpenseCategory; label: string; icon: string }[] = [
   { id: 'financiamento', label: 'Financiamento do Carro', icon: '🚗' },
@@ -27,45 +27,55 @@ export const AddExpenseModal: React.FC = () => {
   const {
     isAddExpenseModalOpen,
     setIsAddExpenseModalOpen,
+    expenseModalInitialDate,
+    setExpenseModalInitialDate,
     editingExpense,
     setEditingExpense,
     addExpense,
     updateExpense,
     deleteExpense,
-    profile
+    profile,
+    simulatedDate,
   } = useFinancial();
 
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<ExpenseCategory>('financiamento');
+  const [category, setCategory] = useState<ExpenseCategory>('outros');
   const [amount, setAmount] = useState('');
   const [frequency, setFrequency] = useState<ExpenseFrequency>('mensal');
-  const [dueDay, setDueDay] = useState('15');
-  const [dueMonth, setDueMonth] = useState('1');
-  const [dueYear, setDueYear] = useState(String(new Date().getFullYear()));
+  const [isPaidUpfront, setIsPaidUpfront] = useState(false);
+  const [dueDay, setDueDay] = useState('18');
+  const [dueMonth, setDueMonth] = useState('8');
+  const [dueYear, setDueYear] = useState('2026');
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
     if (!isAddExpenseModalOpen) return;
+
+    const refDate = expenseModalInitialDate || simulatedDate || new Date().toISOString().slice(0, 10);
+    const [y, m, d] = refDate.split('-');
+
     if (editingExpense) {
       setName(editingExpense.name);
       setCategory(editingExpense.category);
       setAmount(String(editingExpense.amount));
       setFrequency(editingExpense.frequency);
+      setIsPaidUpfront(editingExpense.status === 'paga');
       setDueDay(String(editingExpense.dueDay));
-      setDueMonth(String(editingExpense.dueMonth || 1));
-      setDueYear(String(editingExpense.dueYear || new Date().getFullYear()));
+      setDueMonth(String(editingExpense.dueMonth || parseInt(m, 10)));
+      setDueYear(String(editingExpense.dueYear || parseInt(y, 10)));
       setNotes(editingExpense.notes || '');
     } else {
       setName('');
-      setCategory('financiamento');
+      setCategory('outros');
       setAmount('');
-      setFrequency('mensal');
-      setDueDay('15');
-      setDueMonth('1');
-      setDueYear(String(new Date().getFullYear()));
+      setFrequency(expenseModalInitialDate ? 'unica' : 'mensal');
+      setIsPaidUpfront(false);
+      setDueDay(String(parseInt(d, 10)));
+      setDueMonth(String(parseInt(m, 10)));
+      setDueYear(String(parseInt(y, 10)));
       setNotes('');
     }
-  }, [isAddExpenseModalOpen, editingExpense]);
+  }, [isAddExpenseModalOpen, editingExpense, expenseModalInitialDate, simulatedDate]);
 
   const numAmount = parseFloat(amount) || 0;
 
@@ -73,15 +83,22 @@ export const AddExpenseModal: React.FC = () => {
     e.preventDefault();
     if (numAmount <= 0 || !name.trim()) return;
 
+    const parsedDay = parseInt(dueDay, 10) || 1;
+    const parsedMonth = parseInt(dueMonth, 10) || 1;
+    const parsedYear = parseInt(dueYear, 10) || new Date().getFullYear();
+
     if (editingExpense) {
       updateExpense(editingExpense.id, {
         name: name.trim(),
         category,
         amount: numAmount,
         frequency,
-        dueDay: parseInt(dueDay, 10) || 1,
-        dueMonth: frequency === 'anual' || frequency === 'unica' ? parseInt(dueMonth, 10) || 1 : undefined,
-        dueYear: frequency === 'unica' ? parseInt(dueYear, 10) || undefined : undefined,
+        dueDay: parsedDay,
+        dueMonth: frequency === 'anual' || frequency === 'unica' ? parsedMonth : undefined,
+        dueYear: frequency === 'unica' ? parsedYear : undefined,
+        status: isPaidUpfront ? 'paga' : (editingExpense.paidAmount && editingExpense.paidAmount > 0 ? 'parcial' : 'pendente'),
+        paidAmount: isPaidUpfront ? numAmount : (editingExpense.paidAmount || 0),
+        lastPaidDate: isPaidUpfront ? (editingExpense.lastPaidDate || simulatedDate) : editingExpense.lastPaidDate,
         notes: notes.trim() || undefined,
       });
     } else {
@@ -90,18 +107,20 @@ export const AddExpenseModal: React.FC = () => {
         name: name.trim(),
         category,
         amount: numAmount,
-        paidAmount: 0,
+        paidAmount: isPaidUpfront ? numAmount : 0,
         frequency,
-        dueDay: parseInt(dueDay, 10) || 1,
-        dueMonth: frequency === 'anual' || frequency === 'unica' ? parseInt(dueMonth, 10) || 1 : undefined,
-        dueYear: frequency === 'unica' ? parseInt(dueYear, 10) || undefined : undefined,
-        status: 'pendente',
+        dueDay: parsedDay,
+        dueMonth: frequency === 'anual' || frequency === 'unica' ? parsedMonth : undefined,
+        dueYear: frequency === 'unica' ? parsedYear : undefined,
+        status: isPaidUpfront ? 'paga' : 'pendente',
+        lastPaidDate: isPaidUpfront ? simulatedDate : undefined,
         notes: notes.trim() || undefined,
       });
     }
 
     setIsAddExpenseModalOpen(false);
     setEditingExpense(null);
+    setExpenseModalInitialDate(null);
   };
 
   const handleDelete = () => {
@@ -110,6 +129,7 @@ export const AddExpenseModal: React.FC = () => {
       deleteExpense(editingExpense.id);
       setIsAddExpenseModalOpen(false);
       setEditingExpense(null);
+      setExpenseModalInitialDate(null);
     }
   };
 
@@ -126,10 +146,12 @@ export const AddExpenseModal: React.FC = () => {
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
-                {editingExpense ? 'Editar Despesa' : 'Nova Despesa'}
+                {editingExpense ? 'Editar Despesa' : 'Nova Despesa / Conta'}
               </h3>
               <p className="text-xs text-slate-400">
-                Cadastre custos fixos, anuais ou manutenções do seu veículo
+                {expenseModalInitialDate 
+                  ? `Cadastrar lançamento para ${formatShortDateBR(expenseModalInitialDate)}`
+                  : 'Cadastre custos fixos, anuais ou pagamentos à vista'}
               </p>
             </div>
           </div>
@@ -138,6 +160,7 @@ export const AddExpenseModal: React.FC = () => {
             onClick={() => {
               setIsAddExpenseModalOpen(false);
               setEditingExpense(null);
+              setExpenseModalInitialDate(null);
             }}
             className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
           >
@@ -193,12 +216,12 @@ export const AddExpenseModal: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                Nome da Despesa
+                Nome da Despesa / Conta
               </label>
               <input
                 type="text"
                 required
-                placeholder="Ex: Financiamento BV, IPVA 2027"
+                placeholder="Ex: Financiamento, IPVA, Mercado, Lavagem"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className="w-full bg-[#050B1A] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#00D1B2] transition-colors"
@@ -243,11 +266,49 @@ export const AddExpenseModal: React.FC = () => {
             </select>
           </div>
 
+          {/* Payment Status (Pendente vs Já Pago À Vista) */}
+          <div className="p-3 rounded-xl bg-[#050B1A] border border-white/5 space-y-2">
+            <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
+              Status do Pagamento
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setIsPaidUpfront(false)}
+                className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center justify-center gap-1.5 ${
+                  !isPaidUpfront
+                    ? 'bg-amber-500/20 border-amber-500/40 text-amber-300 shadow-sm shadow-amber-500/20'
+                    : 'bg-[#0E1629] border-white/5 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <AlertCircle className="w-3.5 h-3.5" />
+                <span>A Pagar (Pendente)</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsPaidUpfront(true)}
+                className={`py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer border flex items-center justify-center gap-1.5 ${
+                  isPaidUpfront
+                    ? 'bg-[#00D1B2]/20 border-[#00D1B2]/40 text-[#00D1B2] shadow-sm shadow-[#00D1B2]/20'
+                    : 'bg-[#0E1629] border-white/5 text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>Já Pago / À Vista</span>
+              </button>
+            </div>
+            {isPaidUpfront && (
+              <p className="text-[11px] text-[#00D1B2]">
+                ✓ Esta conta constará como quitada e visível no histórico e calendário da data escolhida.
+              </p>
+            )}
+          </div>
+
           {/* Due Date Details based on Frequency */}
           <div className="p-3.5 rounded-xl bg-[#050B1A] border border-white/5 space-y-3">
             <span className="text-xs font-bold text-cyan-400 uppercase tracking-wider flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5" />
-              Configuração de Vencimento
+              Data de Vencimento / Pagamento
             </span>
 
             {frequency === 'mensal' && (
@@ -266,7 +327,7 @@ export const AddExpenseModal: React.FC = () => {
                     className="w-24 bg-[#0E1629] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white font-mono-num text-center focus:outline-none focus:border-[#00D1B2]"
                   />
                   <span className="text-xs text-slate-400">
-                    O sistema ajusta automaticamente para o último dia em meses curtos.
+                    Repete todo mês neste dia (ex: dia {dueDay || '1'}).
                   </span>
                 </div>
               </div>
@@ -323,15 +384,20 @@ export const AddExpenseModal: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-xs text-slate-400 mb-1">Mês</label>
-                  <input
-                    type="number"
-                    min="1"
-                    max="12"
-                    required
+                  <select
                     value={dueMonth}
                     onChange={(e) => setDueMonth(e.target.value)}
-                    className="w-full bg-[#0E1629] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
-                  />
+                    className="w-full bg-[#0E1629] border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-[#00D1B2] cursor-pointer"
+                  >
+                    {[
+                      'Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun',
+                      'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'
+                    ].map((mName, idx) => (
+                      <option key={idx + 1} value={idx + 1}>
+                        {idx + 1} - {mName}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs text-slate-400 mb-1">Ano</label>
@@ -366,7 +432,7 @@ export const AddExpenseModal: React.FC = () => {
             </label>
             <input
               type="text"
-              placeholder="Ex: Parcela 12/36, pagar com Pix, etc."
+              placeholder="Ex: Parcela 12/36, pago no Pix, etc."
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="w-full bg-[#050B1A] border border-white/10 rounded-xl px-3.5 py-2 text-sm text-white focus:outline-none focus:border-[#00D1B2] transition-colors"
@@ -392,6 +458,7 @@ export const AddExpenseModal: React.FC = () => {
                 onClick={() => {
                   setIsAddExpenseModalOpen(false);
                   setEditingExpense(null);
+                  setExpenseModalInitialDate(null);
                 }}
                 className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
               >

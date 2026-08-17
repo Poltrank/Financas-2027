@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useFinancial } from '../context/FinancialContext';
 import { 
   CreditCard as CardIcon, 
@@ -8,9 +8,10 @@ import {
   Plus, 
   ArrowUpRight,
   Clock,
-  Sparkles
+  Sparkles,
+  Check
 } from 'lucide-react';
-import { formatCurrency, formatRelativeDays, getNextDueDate } from '../utils/dateUtils';
+import { formatCurrency, formatRelativeDays, getNextDueDate, formatShortDateBR } from '../utils/dateUtils';
 import { Expense, CreditCard } from '../types';
 
 export const NextExpensesList: React.FC = () => {
@@ -18,14 +19,16 @@ export const NextExpensesList: React.FC = () => {
     expenses,
     creditCards,
     simulatedDate,
-    setIsAddExpenseModalOpen,
+    openAddExpenseModalWithDate,
     setIsAddCardModalOpen,
     setEditingExpense,
     setEditingCard,
     setPartialPaymentTarget,
   } = useFinancial();
 
-  // Consolidate all active obligations (unpaid or partially paid)
+  const [activeTab, setActiveTab] = useState<'pending' | 'paid'>('pending');
+
+  // Consolidate active obligations (unpaid or partially paid)
   interface ConsolidatedItem {
     id: string;
     originalId: string;
@@ -37,32 +40,42 @@ export const NextExpensesList: React.FC = () => {
     remainingAmount: number;
     dueDateStr: string;
     daysRemaining: number;
+    isPaid: boolean;
+    lastPaidDate?: string;
     rawItem: Expense | CreditCard;
     brandColor?: string;
   }
 
-  const items: ConsolidatedItem[] = [];
+  const pendingItems: ConsolidatedItem[] = [];
+  const paidItems: ConsolidatedItem[] = [];
 
   // Credit cards
   for (const card of creditCards) {
     const paid = card.paidAmount || 0;
     const remaining = Math.max(0, card.currentInvoice - paid);
-    if (remaining > 0 && card.status !== 'paga') {
-      const nextDue = getNextDueDate(card.dueDay, 'mensal', undefined, undefined, simulatedDate);
-      items.push({
-        id: `card_${card.id}`,
-        originalId: card.id,
-        type: 'card',
-        name: `Cartão ${card.name}`,
-        categoryLabel: 'Cartão de Crédito',
-        totalAmount: card.currentInvoice,
-        paidAmount: paid,
-        remainingAmount: remaining,
-        dueDateStr: nextDue.dateStr,
-        daysRemaining: nextDue.daysRemaining,
-        rawItem: card,
-        brandColor: card.brandColor,
-      });
+    const isPaid = card.status === 'paga' || remaining <= 0;
+    const nextDue = getNextDueDate(card.dueDay, 'mensal', undefined, undefined, simulatedDate);
+
+    const item: ConsolidatedItem = {
+      id: `card_${card.id}`,
+      originalId: card.id,
+      type: 'card',
+      name: `Cartão ${card.name}`,
+      categoryLabel: 'Cartão de Crédito',
+      totalAmount: card.currentInvoice,
+      paidAmount: paid,
+      remainingAmount: remaining,
+      dueDateStr: nextDue.dateStr,
+      daysRemaining: nextDue.daysRemaining,
+      isPaid,
+      rawItem: card,
+      brandColor: card.brandColor,
+    };
+
+    if (isPaid) {
+      paidItems.push(item);
+    } else {
+      pendingItems.push(item);
     }
   }
 
@@ -70,50 +83,58 @@ export const NextExpensesList: React.FC = () => {
   for (const exp of expenses) {
     const paid = exp.paidAmount || 0;
     const remaining = Math.max(0, exp.amount - paid);
-    if (remaining > 0 && exp.status !== 'paga') {
-      const nextDue = getNextDueDate(exp.dueDay, exp.frequency, exp.dueMonth, exp.dueYear, simulatedDate);
-      items.push({
-        id: `exp_${exp.id}`,
-        originalId: exp.id,
-        type: 'expense',
-        name: exp.name,
-        categoryLabel: exp.frequency === 'anual' ? 'Despesa Anual' : exp.category,
-        totalAmount: exp.amount,
-        paidAmount: paid,
-        remainingAmount: remaining,
-        dueDateStr: nextDue.dateStr,
-        daysRemaining: nextDue.daysRemaining,
-        rawItem: exp,
-      });
+    const isPaid = exp.status === 'paga' || (paid > 0 && remaining <= 0);
+    const nextDue = getNextDueDate(exp.dueDay, exp.frequency, exp.dueMonth, exp.dueYear, simulatedDate);
+
+    const item: ConsolidatedItem = {
+      id: `exp_${exp.id}`,
+      originalId: exp.id,
+      type: 'expense',
+      name: exp.name,
+      categoryLabel: exp.frequency === 'anual' ? 'Despesa Anual' : exp.category,
+      totalAmount: exp.amount,
+      paidAmount: paid,
+      remainingAmount: remaining,
+      dueDateStr: nextDue.dateStr,
+      daysRemaining: nextDue.daysRemaining,
+      isPaid,
+      lastPaidDate: exp.lastPaidDate,
+      rawItem: exp,
+    };
+
+    if (isPaid) {
+      paidItems.push(item);
+    } else {
+      pendingItems.push(item);
     }
   }
 
-  // Sort chronologically
-  items.sort((a, b) => a.daysRemaining - b.daysRemaining);
+  // Sort pending chronologically
+  pendingItems.sort((a, b) => a.daysRemaining - b.daysRemaining);
 
-  const displayItems = items.slice(0, 6);
+  const displayList = activeTab === 'pending' ? pendingItems.slice(0, 8) : paidItems.slice(0, 8);
 
   return (
     <div className="rounded-2xl bg-[#0E1629] border border-white/5 p-4 sm:p-5 space-y-4 shadow-xl">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <div className="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
             <Clock className="w-4 h-4" />
           </div>
           <div>
             <h3 className="text-sm sm:text-base font-bold text-white tracking-tight">
-              Próximos Vencimentos
+              Contas & Vencimentos
             </h3>
             <p className="text-xs text-slate-400">
-              Fila cronológica de obrigações prioritárias
+              Controle de contas a pagar e pagamentos à vista realizados
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-1.5">
           <button
-            onClick={() => setIsAddExpenseModalOpen(true)}
+            onClick={() => openAddExpenseModalWithDate()}
             className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-[#050B1A] hover:bg-slate-800 text-slate-200 border border-white/5 transition-colors flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -129,22 +150,56 @@ export const NextExpensesList: React.FC = () => {
         </div>
       </div>
 
+      {/* Tabs */}
+      <div className="flex items-center gap-2 border-b border-white/5 pb-2">
+        <button
+          onClick={() => setActiveTab('pending')}
+          className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+            activeTab === 'pending'
+              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+              : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <span>A Pagar / Pendentes</span>
+          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-500/30 font-mono-num">
+            {pendingItems.length}
+          </span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('paid')}
+          className={`text-xs font-bold px-3 py-1.5 rounded-xl transition-all cursor-pointer flex items-center gap-1.5 ${
+            activeTab === 'paid'
+              ? 'bg-[#00D1B2]/20 text-[#00D1B2] border border-[#00D1B2]/30'
+              : 'text-slate-400 hover:text-slate-200'
+          }`}
+        >
+          <CheckCircle2 className="w-3.5 h-3.5" />
+          <span>Já Pagas / À Vista</span>
+          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-[#00D1B2]/30 font-mono-num">
+            {paidItems.length}
+          </span>
+        </button>
+      </div>
+
       {/* List */}
-      {displayItems.length === 0 ? (
+      {displayList.length === 0 ? (
         <div className="py-8 text-center bg-[#050B1A]/60 rounded-xl border border-white/5 space-y-2">
           <div className="w-10 h-10 mx-auto rounded-full bg-[#00D1B2]/10 border border-[#00D1B2]/20 flex items-center justify-center text-[#00D1B2]">
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <p className="text-sm font-semibold text-slate-200">
-            Tudo pago por enquanto!
+            {activeTab === 'pending' ? 'Tudo pago por enquanto!' : 'Nenhum pagamento registrado como quitado'}
           </p>
           <p className="text-xs text-slate-400 max-w-xs mx-auto">
-            Não há contas ou faturas pendentes nos próximos dias.
+            {activeTab === 'pending'
+              ? 'Não há contas ou faturas pendentes nos próximos dias.'
+              : 'As contas pagas e pagamentos à vista aparecerão nesta aba.'}
           </p>
         </div>
       ) : (
         <div className="space-y-2.5">
-          {displayItems.map((item) => {
+          {displayList.map((item) => {
             const rel = formatRelativeDays(item.daysRemaining);
             const [y, m, d] = item.dueDateStr.split('-');
             const formattedDate = `${d}/${m}`;
@@ -159,9 +214,13 @@ export const NextExpensesList: React.FC = () => {
                   <div
                     className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border"
                     style={{
-                      backgroundColor: item.brandColor ? `${item.brandColor}25` : '#16213E',
-                      borderColor: item.brandColor ? `${item.brandColor}60` : '#22335C',
-                      color: item.brandColor || '#94a3b8',
+                      backgroundColor: item.isPaid 
+                        ? '#00D1B220' 
+                        : (item.brandColor ? `${item.brandColor}25` : '#16213E'),
+                      borderColor: item.isPaid 
+                        ? '#00D1B250' 
+                        : (item.brandColor ? `${item.brandColor}60` : '#22335C'),
+                      color: item.isPaid ? '#00D1B2' : (item.brandColor || '#94a3b8'),
                     }}
                   >
                     {item.type === 'card' ? <CardIcon className="w-4 h-4" /> : <Receipt className="w-4 h-4" />}
@@ -172,14 +231,26 @@ export const NextExpensesList: React.FC = () => {
                       <span className="text-sm font-bold text-slate-100 group-hover:text-white transition-colors">
                         {item.name}
                       </span>
-                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${rel.badgeColor}`}>
-                        {rel.text}
-                      </span>
+                      {item.isPaid ? (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-[#00D1B2]/15 text-[#00D1B2] border-[#00D1B2]/30 flex items-center gap-1">
+                          <Check className="w-3 h-3 stroke-[3]" />
+                          Pago / À Vista
+                        </span>
+                      ) : (
+                        <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${rel.badgeColor}`}>
+                          {rel.text}
+                        </span>
+                      )}
                     </div>
 
                     <div className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
-                      <span>Vence dia <strong className="text-slate-300">{formattedDate}</strong></span>
-                      {item.paidAmount > 0 && (
+                      <span>Vencimento: <strong className="text-slate-300">{formattedDate}</strong></span>
+                      {item.lastPaidDate && (
+                        <span className="text-slate-500 font-mono-num">
+                          • Quitado em {formatShortDateBR(item.lastPaidDate)}
+                        </span>
+                      )}
+                      {!item.isPaid && item.paidAmount > 0 && (
                         <span className="text-[#00D1B2] font-medium">
                           (R$ {item.paidAmount.toFixed(2)} já pago)
                         </span>
@@ -191,20 +262,24 @@ export const NextExpensesList: React.FC = () => {
                 {/* Right: Amount & Action */}
                 <div className="flex items-center justify-between sm:justify-end gap-3 pl-12 sm:pl-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-white/5">
                   <div className="text-left sm:text-right">
-                    <span className="text-xs text-slate-400 block sm:hidden uppercase font-semibold">Valor Restante</span>
-                    <span className="text-sm sm:text-base font-bold font-mono-num text-slate-100">
-                      {formatCurrency(item.remainingAmount)}
+                    <span className="text-xs text-slate-400 block sm:hidden uppercase font-semibold">
+                      {item.isPaid ? 'Valor Quitado' : 'Valor Restante'}
+                    </span>
+                    <span className={`text-sm sm:text-base font-bold font-mono-num ${item.isPaid ? 'text-[#00D1B2]' : 'text-slate-100'}`}>
+                      {formatCurrency(item.isPaid ? item.totalAmount : item.remainingAmount)}
                     </span>
                   </div>
 
                   <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => setPartialPaymentTarget({ type: item.type, item: item.rawItem })}
-                      className="px-3 py-1.5 rounded-lg bg-[#00D1B2]/20 hover:bg-[#00D1B2]/30 text-[#00D1B2] border border-[#00D1B2]/40 text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Pagar</span>
-                    </button>
+                    {!item.isPaid && (
+                      <button
+                        onClick={() => setPartialPaymentTarget({ type: item.type, item: item.rawItem })}
+                        className="px-3 py-1.5 rounded-lg bg-[#00D1B2]/20 hover:bg-[#00D1B2]/30 text-[#00D1B2] border border-[#00D1B2]/40 text-xs font-bold transition-all cursor-pointer flex items-center gap-1"
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>Pagar</span>
+                      </button>
+                    )}
 
                     <button
                       onClick={() => {
@@ -213,13 +288,13 @@ export const NextExpensesList: React.FC = () => {
                           setIsAddCardModalOpen(true);
                         } else {
                           setEditingExpense(item.rawItem as Expense);
-                          setIsAddExpenseModalOpen(true);
+                          openAddExpenseModalWithDate();
                         }
                       }}
                       className="px-2 py-1.5 rounded-lg bg-[#0E1629] hover:bg-slate-800 text-slate-300 text-xs border border-white/5 transition-colors cursor-pointer"
                       title="Editar"
                     >
-                      Editar
+                      {item.isPaid ? 'Ver / Editar' : 'Editar'}
                     </button>
                   </div>
                 </div>

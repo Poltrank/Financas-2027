@@ -9,7 +9,10 @@ import {
   CheckCircle2, 
   TrendingUp, 
   Plus,
-  Clock
+  Clock,
+  Check,
+  CalendarPlus,
+  Edit3
 } from 'lucide-react';
 import { formatCurrency, formatShortDateBR, getDaysInMonth, getTodayString } from '../utils/dateUtils';
 import { Expense, CreditCard } from '../types';
@@ -22,15 +25,18 @@ export const CalendarView: React.FC = () => {
     simulatedDate,
     setSimulatedDate,
     setIsAddEarningModalOpen,
-    setIsAddExpenseModalOpen,
+    openAddExpenseModalWithDate,
+    setEditingExpense,
+    setEditingCard,
+    setIsAddCardModalOpen,
     setPartialPaymentTarget,
   } = useFinancial();
 
   // Current viewed month and year
   const [currY, currM] = simulatedDate.split('-').map(Number);
-  const [selectedYear, setSelectedYear] = useState<number>(currY);
-  const [selectedMonth, setSelectedMonth] = useState<number>(currM); // 1-12
-  const [selectedDay, setSelectedDay] = useState<number>(parseInt(simulatedDate.split('-')[2], 10) || 1);
+  const [selectedYear, setSelectedYear] = useState<number>(currY || new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState<number>(currM || (new Date().getMonth() + 1)); // 1-12
+  const [selectedDay, setSelectedDay] = useState<number>(parseInt(simulatedDate.split('-')[2], 10) || 18);
 
   const monthsNames = [
     'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
@@ -62,11 +68,13 @@ export const CalendarView: React.FC = () => {
   // Build mapping of day => obligations and day => earnings
   interface DayObligation {
     id: string;
+    originalId: string;
     name: string;
     type: 'card' | 'expense';
     amount: number;
     paidAmount: number;
     isPaid: boolean;
+    lastPaidDate?: string;
     rawItem: Expense | CreditCard;
   }
 
@@ -76,13 +84,15 @@ export const CalendarView: React.FC = () => {
   for (const card of creditCards) {
     const d = Math.min(card.dueDay, totalDays);
     const list = obligationsByDay.get(d) || [];
+    const isPaid = (card.paidAmount || 0) >= card.currentInvoice || card.status === 'paga';
     list.push({
       id: `card_${card.id}`,
+      originalId: card.id,
       name: `Cartão ${card.name}`,
       type: 'card',
       amount: card.currentInvoice,
       paidAmount: card.paidAmount || 0,
-      isPaid: (card.paidAmount || 0) >= card.currentInvoice || card.status === 'paga',
+      isPaid,
       rawItem: card,
     });
     obligationsByDay.set(d, list);
@@ -102,13 +112,16 @@ export const CalendarView: React.FC = () => {
     if (matchesMonth) {
       const d = Math.min(exp.dueDay, totalDays);
       const list = obligationsByDay.get(d) || [];
+      const isPaid = (exp.paidAmount || 0) >= exp.amount || exp.status === 'paga';
       list.push({
         id: `exp_${exp.id}`,
+        originalId: exp.id,
         name: exp.name,
         type: 'expense',
         amount: exp.amount,
         paidAmount: exp.paidAmount || 0,
-        isPaid: (exp.paidAmount || 0) >= exp.amount || exp.status === 'paga',
+        isPaid,
+        lastPaidDate: exp.lastPaidDate,
         rawItem: exp,
       });
       obligationsByDay.set(d, list);
@@ -129,7 +142,8 @@ export const CalendarView: React.FC = () => {
   const selectedObligations = obligationsByDay.get(selectedDay) || [];
   const selectedEarning = earningsByDay.get(selectedDay);
   const selectedTotalDue = selectedObligations.reduce((acc, curr) => acc + curr.amount, 0);
-  const selectedTotalRemaining = selectedObligations.reduce((acc, curr) => acc + Math.max(0, curr.amount - curr.paidAmount), 0);
+  const selectedTotalPaid = selectedObligations.reduce((acc, curr) => acc + (curr.isPaid ? curr.amount : curr.paidAmount), 0);
+  const selectedTotalRemaining = selectedObligations.reduce((acc, curr) => acc + (curr.isPaid ? 0 : Math.max(0, curr.amount - curr.paidAmount)), 0);
 
   return (
     <div className="space-y-6 pb-20">
@@ -144,7 +158,7 @@ export const CalendarView: React.FC = () => {
               Calendário Financeiro
             </h2>
             <p className="text-xs text-slate-400">
-              Visualize faturas, vencimentos e faturamentos dia a dia no calendário.
+              Clique em qualquer dia para ver ou inserir contas, faturas e faturamentos.
             </p>
           </div>
         </div>
@@ -154,6 +168,7 @@ export const CalendarView: React.FC = () => {
           <button
             onClick={handlePrevMonth}
             className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 transition-colors cursor-pointer"
+            title="Mês Anterior"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
@@ -165,6 +180,7 @@ export const CalendarView: React.FC = () => {
           <button
             onClick={handleNextMonth}
             className="p-1.5 rounded-lg hover:bg-slate-800 text-slate-300 transition-colors cursor-pointer"
+            title="Próximo Mês"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -199,7 +215,8 @@ export const CalendarView: React.FC = () => {
               const obs = obligationsByDay.get(dayNum) || [];
               const earn = earningsByDay.get(dayNum);
               const isSelected = selectedDay === dayNum;
-              const hasUnpaid = obs.some((o) => !o.isPaid);
+              const paidCount = obs.filter((o) => o.isPaid).length;
+              const unpaidCount = obs.filter((o) => !o.isPaid).length;
               const isToday = simulatedDate === `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
 
               return (
@@ -237,16 +254,21 @@ export const CalendarView: React.FC = () => {
 
                   {/* Day Pills & Indicators */}
                   <div className="space-y-0.5">
-                    {obs.length > 0 && (
+                    {unpaidCount > 0 && (
                       <div
-                        className={`text-[9px] sm:text-[10px] font-bold px-1 rounded truncate ${
-                          hasUnpaid
-                            ? 'bg-[#FF3860]/20 text-[#FF3860] border border-[#FF3860]/30'
-                            : 'bg-[#00D1B2]/20 text-[#00D1B2]'
-                        }`}
-                        title={`${obs.length} conta(s)`}
+                        className="text-[9px] sm:text-[10px] font-bold px-1 rounded truncate bg-[#FF3860]/20 text-[#FF3860] border border-[#FF3860]/30"
+                        title={`${unpaidCount} conta(s) a pagar`}
                       >
-                        {obs.length} conta{obs.length > 1 ? 's' : ''}
+                        {unpaidCount} a pagar
+                      </div>
+                    )}
+
+                    {paidCount > 0 && (
+                      <div
+                        className="text-[9px] sm:text-[10px] font-bold px-1 rounded truncate bg-[#00D1B2]/20 text-[#00D1B2] border border-[#00D1B2]/30"
+                        title={`${paidCount} conta(s) paga(s) / à vista`}
+                      >
+                        ✓ {paidCount} paga{paidCount > 1 ? 's' : ''}
                       </div>
                     )}
 
@@ -267,28 +289,56 @@ export const CalendarView: React.FC = () => {
           <div className="flex items-center justify-between pb-3 border-b border-white/5">
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-                Detalhes do Dia
+                Detalhes do Dia Selecionado
               </span>
               <h3 className="text-base font-extrabold text-white font-mono-num">
-                {selectedDay} de {monthsNames[selectedMonth - 1]}
+                {selectedDay} de {monthsNames[selectedMonth - 1]} ({selectedYear})
               </h3>
             </div>
 
-            <button
-              onClick={() => setIsAddEarningModalOpen(true)}
-              className="px-2.5 py-1 rounded-lg bg-[#00D1B2]/20 hover:bg-[#00D1B2]/30 text-[#00D1B2] border border-[#00D1B2]/40 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              <span>Ganho</span>
-            </button>
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => openAddExpenseModalWithDate(selectedDateStr)}
+                className="px-2.5 py-1 rounded-lg bg-[#FF3860]/20 hover:bg-[#FF3860]/30 text-[#FF3860] border border-[#FF3860]/40 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
+                title="Inserir conta ou despesa neste dia"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Conta</span>
+              </button>
+
+              <button
+                onClick={() => setIsAddEarningModalOpen(true)}
+                className="px-2.5 py-1 rounded-lg bg-[#00D1B2]/20 hover:bg-[#00D1B2]/30 text-[#00D1B2] border border-[#00D1B2]/40 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
+                title="Registrar faturamento neste dia"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Ganho</span>
+              </button>
+            </div>
           </div>
+
+          {/* Quick Action Banner to Add Expense to this specific day */}
+          <button
+            onClick={() => openAddExpenseModalWithDate(selectedDateStr)}
+            className="w-full p-2.5 rounded-xl bg-gradient-to-r from-cyan-950/40 to-slate-900 border border-cyan-500/30 hover:border-cyan-400 text-cyan-300 text-xs font-bold transition-all cursor-pointer flex items-center justify-center gap-2"
+          >
+            <CalendarPlus className="w-4 h-4" />
+            <span>+ Inserir Conta / Pagamento para o dia {selectedDay}/{String(selectedMonth).padStart(2, '0')}</span>
+          </button>
 
           {/* Earnings on this day */}
           <div className="bg-[#050B1A] rounded-xl p-3 border border-white/5 space-y-2">
-            <span className="text-xs font-bold text-[#00D1B2] uppercase tracking-wider flex items-center gap-1.5">
-              <TrendingUp className="w-3.5 h-3.5" />
-              Faturamento no Dia
-            </span>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold text-[#00D1B2] uppercase tracking-wider flex items-center gap-1.5">
+                <TrendingUp className="w-3.5 h-3.5" />
+                Faturamento no Dia
+              </span>
+              {selectedEarning && (
+                <span className="text-[11px] text-slate-400 font-mono-num">
+                  {selectedEarning.hoursWorked || 0}h rodadas
+                </span>
+              )}
+            </div>
 
             {selectedEarning ? (
               <div className="space-y-1.5 text-xs">
@@ -312,9 +362,15 @@ export const CalendarView: React.FC = () => {
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-slate-400">
-                Nenhum ganho registrado neste dia.
-              </p>
+              <div className="flex items-center justify-between text-xs text-slate-400">
+                <span>Nenhum ganho registrado.</span>
+                <button
+                  onClick={() => setIsAddEarningModalOpen(true)}
+                  className="text-xs text-[#00D1B2] font-semibold hover:underline cursor-pointer"
+                >
+                  Registrar Ganho
+                </button>
+              </div>
             )}
           </div>
 
@@ -323,44 +379,91 @@ export const CalendarView: React.FC = () => {
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5 text-cyan-400" />
-                Vencimentos ({selectedObligations.length})
+                Contas & Vencimentos ({selectedObligations.length})
               </span>
-              {selectedTotalRemaining > 0 && (
+              {selectedTotalRemaining > 0 ? (
                 <span className="text-xs font-bold text-amber-300 font-mono-num">
                   Falta: {formatCurrency(selectedTotalRemaining)}
                 </span>
-              )}
+              ) : selectedTotalPaid > 0 ? (
+                <span className="text-xs font-bold text-[#00D1B2] font-mono-num">
+                  Total Quitado: {formatCurrency(selectedTotalPaid)}
+                </span>
+              ) : null}
             </div>
 
             {selectedObligations.length === 0 ? (
-              <div className="p-4 rounded-xl bg-[#050B1A] border border-white/5 text-center text-xs text-slate-400">
-                Nenhuma conta ou fatura vencendo neste dia.
+              <div className="p-4 rounded-xl bg-[#050B1A] border border-white/5 text-center text-xs text-slate-400 space-y-2">
+                <p>Nenhuma conta registrada para este dia.</p>
+                <button
+                  onClick={() => openAddExpenseModalWithDate(selectedDateStr)}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#00D1B2]/10 hover:bg-[#00D1B2]/20 text-[#00D1B2] border border-[#00D1B2]/30 text-xs font-bold transition-all cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>Adicionar Conta neste dia</span>
+                </button>
               </div>
             ) : (
               <div className="space-y-2">
                 {selectedObligations.map((ob) => (
                   <div
                     key={ob.id}
-                    className="p-3 rounded-xl bg-[#050B1A] border border-white/5 flex items-center justify-between gap-2"
+                    className={`p-3 rounded-xl border flex items-center justify-between gap-2 ${
+                      ob.isPaid 
+                        ? 'bg-[#050B1A] border-[#00D1B2]/30' 
+                        : 'bg-[#050B1A] border-white/5'
+                    }`}
                   >
                     <div>
                       <div className="flex items-center gap-1.5">
                         <span className="text-xs font-bold text-white line-clamp-1">{ob.name}</span>
-                        {ob.isPaid && (
-                          <span className="text-[10px] text-[#00D1B2] font-bold">✅</span>
+                        {ob.isPaid ? (
+                          <span className="text-[10px] bg-[#00D1B2]/15 text-[#00D1B2] border border-[#00D1B2]/30 font-bold px-1.5 py-0.2 rounded-full flex items-center gap-0.5">
+                            <Check className="w-2.5 h-2.5 stroke-[3]" />
+                            Pago
+                          </span>
+                        ) : (
+                          <span className="text-[10px] bg-amber-500/15 text-amber-300 border border-amber-500/30 font-bold px-1.5 py-0.2 rounded-full">
+                            Pendente
+                          </span>
                         )}
                       </div>
                       <span className="text-[10px] text-slate-400 block font-mono-num">
-                        Total: {formatCurrency(ob.amount)}
+                        {ob.isPaid ? (
+                          <span className="text-[#00D1B2]">Valor Quitado: {formatCurrency(ob.amount)}</span>
+                        ) : (
+                          <span>Valor: {formatCurrency(ob.amount)}</span>
+                        )}
                       </span>
                     </div>
 
-                    <button
-                      onClick={() => setPartialPaymentTarget({ type: ob.type, item: ob.rawItem })}
-                      className="px-2.5 py-1 rounded-lg bg-[#00D1B2]/20 hover:bg-[#00D1B2]/30 text-[#00D1B2] border border-[#00D1B2]/40 text-xs font-semibold shrink-0 cursor-pointer"
-                    >
-                      {ob.isPaid ? 'Ver' : 'Pagar'}
-                    </button>
+                    <div className="flex items-center gap-1">
+                      {!ob.isPaid && (
+                        <button
+                          onClick={() => setPartialPaymentTarget({ type: ob.type, item: ob.rawItem })}
+                          className="px-2.5 py-1 rounded-lg bg-[#00D1B2]/20 hover:bg-[#00D1B2]/30 text-[#00D1B2] border border-[#00D1B2]/40 text-xs font-semibold shrink-0 cursor-pointer"
+                        >
+                          Pagar
+                        </button>
+                      )}
+
+                      <button
+                        onClick={() => {
+                          if (ob.type === 'card') {
+                            setEditingCard(ob.rawItem as CreditCard);
+                            setIsAddCardModalOpen(true);
+                          } else {
+                            setEditingExpense(ob.rawItem as Expense);
+                            openAddExpenseModalWithDate(selectedDateStr);
+                          }
+                        }}
+                        className="px-2 py-1 rounded-lg bg-[#0E1629] hover:bg-slate-800 text-slate-300 border border-white/5 text-xs font-semibold shrink-0 cursor-pointer flex items-center gap-1"
+                        title="Editar"
+                      >
+                        <Edit3 className="w-3 h-3" />
+                        <span>{ob.isPaid ? 'Ver' : 'Editar'}</span>
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

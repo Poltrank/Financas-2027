@@ -35,7 +35,7 @@ export const ExpensesView: React.FC = () => {
 
   // Filter expenses
   const filteredExpenses = expenses.filter((exp) => {
-    const isPaid = exp.status === 'paga';
+    const isPaid = exp.status === 'paga' || (exp.paidAmount || 0) >= exp.amount;
     const matchesSearch = exp.name.toLowerCase().includes(searchQuery.toLowerCase()) || exp.category.toLowerCase().includes(searchQuery.toLowerCase());
 
     if (!matchesSearch) return false;
@@ -65,7 +65,8 @@ export const ExpensesView: React.FC = () => {
   for (const exp of expenses) {
     const paid = exp.paidAmount || 0;
     const remaining = Math.max(0, exp.amount - paid);
-    if (exp.status === 'paga') {
+    const isPaid = exp.status === 'paga' || paid >= exp.amount;
+    if (isPaid) {
       totalPaid += exp.amount;
     } else {
       totalPending += remaining;
