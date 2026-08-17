@@ -72,6 +72,10 @@ interface FinancialContextType {
   setPartialPaymentTarget: (target: { type: 'expense' | 'card'; item: Expense | CreditCard } | null) => void;
 
   saveVehicleAndSyncExpenses: (vehicleData: Partial<UserProfile>, syncExpenses?: boolean) => void;
+  deleteDailyEarningsByDate: (dateStr: string) => number;
+  deleteDailyEarningsByMonth: (yearMonthStr: string) => number;
+  deleteAllDailyEarnings: () => number;
+  clearAllUserData: () => void;
   resetToDefaultData: () => void;
   exportDataJson: () => string;
   importDataJson: (jsonStr: string) => boolean;
@@ -538,6 +542,55 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setDailyEarnings((prev) => prev.filter((e) => e.id !== id));
   };
 
+  const deleteDailyEarningsByDate = (dateStr: string): number => {
+    let count = 0;
+    setDailyEarnings((prev) => {
+      const remaining = prev.filter((e) => {
+        if (e.date === dateStr) {
+          count++;
+          return false;
+        }
+        return true;
+      });
+      return remaining;
+    });
+    return count;
+  };
+
+  const deleteDailyEarningsByMonth = (yearMonthStr: string): number => {
+    let count = 0;
+    setDailyEarnings((prev) => {
+      const remaining = prev.filter((e) => {
+        if (e.date.startsWith(yearMonthStr)) {
+          count++;
+          return false;
+        }
+        return true;
+      });
+      return remaining;
+    });
+    return count;
+  };
+
+  const deleteAllDailyEarnings = (): number => {
+    const count = dailyEarnings.length;
+    setDailyEarnings([]);
+    return count;
+  };
+
+  const clearAllUserData = () => {
+    setDailyEarnings([]);
+    setExpenses([]);
+    setCreditCards([]);
+    setProfile((prev) => ({
+      ...initialProfile,
+      id: prev.id,
+      phone: prev.phone,
+      name: prev.name,
+      nickname: prev.nickname,
+    }));
+  };
+
   // Reset & Backup
   const resetToDefaultData = () => {
     setProfile(initialProfile);
@@ -628,6 +681,10 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         partialPaymentTarget,
         setPartialPaymentTarget,
         saveVehicleAndSyncExpenses,
+        deleteDailyEarningsByDate,
+        deleteDailyEarningsByMonth,
+        deleteAllDailyEarnings,
+        clearAllUserData,
         resetToDefaultData,
         exportDataJson,
         importDataJson,

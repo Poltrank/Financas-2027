@@ -16,14 +16,31 @@ import {
   Smartphone,
   LogOut,
   Wifi,
-  Wrench,
-  Disc,
-  Droplet,
   Target,
-  Sliders
+  Sliders,
+  Trash2,
+  AlertTriangle,
+  RotateCcw,
+  CalendarX,
+  FileX,
+  CheckCircle2,
+  Info,
+  CalendarDays,
+  AlertOctagon,
+  X
 } from 'lucide-react';
-import { formatCurrency } from '../utils/dateUtils';
+import { formatCurrency, formatShortDateBR } from '../utils/dateUtils';
 import { EngineType, FuelType, GoalType, VehicleOwnership } from '../types';
+
+interface ConfirmDeleteModalState {
+  isOpen: boolean;
+  type: 'day' | 'month' | 'all_earnings' | 'reset_all' | null;
+  title: string;
+  description: string;
+  affectedCount: number;
+  dateOrMonthLabel?: string;
+  grossAmount?: number;
+}
 
 export const ProfileSettingsView: React.FC = () => {
   const { 
@@ -33,7 +50,14 @@ export const ProfileSettingsView: React.FC = () => {
     logout,
     saveVehicleAndSyncExpenses,
     setIsSalaryGoalModalOpen,
-    setIsVehicleModalOpen 
+    setIsVehicleModalOpen,
+    dailyEarnings,
+    deleteDailyEarningsByDate,
+    deleteDailyEarningsByMonth,
+    deleteAllDailyEarnings,
+    clearAllUserData,
+    simulatedDate,
+    resetToDefaultData
   } = useFinancial();
 
   // Basic Personal Info
@@ -64,8 +88,130 @@ export const ProfileSettingsView: React.FC = () => {
   const [syncWithExpenses, setSyncWithExpenses] = useState(true);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
+  // Data deletion states
+  const [selectedDateToDelete, setSelectedDateToDelete] = useState(simulatedDate || new Date().toISOString().slice(0, 10));
+  const [selectedMonthToDelete, setSelectedMonthToDelete] = useState((simulatedDate || new Date().toISOString()).slice(0, 7));
+  const [deleteFeedback, setDeleteFeedback] = useState<{ message: string; type: 'success' | 'info' } | null>(null);
+
+  const [confirmModal, setConfirmModal] = useState<ConfirmDeleteModalState>({
+    isOpen: false,
+    type: null,
+    title: '',
+    description: '',
+    affectedCount: 0,
+  });
+
   const isAVista = ownership === 'proprio_a_vista';
   const isElectric = engineType === 'eletrico';
+
+  // Stats for Day Deletion
+  const dayRecords = dailyEarnings.filter((e) => e.date === selectedDateToDelete);
+  const dayCount = dayRecords.length;
+  const dayGross = dayRecords.reduce((acc, curr) => acc + (curr.totalGross || 0), 0);
+
+  // Stats for Month Deletion
+  const monthRecords = dailyEarnings.filter((e) => e.date.startsWith(selectedMonthToDelete));
+  const monthCount = monthRecords.length;
+  const monthGross = monthRecords.reduce((acc, curr) => acc + (curr.totalGross || 0), 0);
+  const monthNet = monthRecords.reduce((acc, curr) => acc + (curr.netProfit || 0), 0);
+
+  // Stats for All Earnings
+  const totalEarningsCount = dailyEarnings.length;
+  const totalGrossAll = dailyEarnings.reduce((acc, curr) => acc + (curr.totalGross || 0), 0);
+
+  const showFeedback = (message: string, type: 'success' | 'info' = 'success') => {
+    setDeleteFeedback({ message, type });
+    setTimeout(() => {
+      setDeleteFeedback(null);
+    }, 4000);
+  };
+
+  const handleRequestDeleteDay = () => {
+    if (dayCount === 0) {
+      showFeedback(`Nenhum lançamento encontrado para a data ${formatShortDateBR(selectedDateToDelete)}.`, 'info');
+      return;
+    }
+    setConfirmModal({
+      isOpen: true,
+      type: 'day',
+      title: 'Excluir Dados do Dia',
+      description: `Tem certeza que deseja apagar todos os lançamentos do dia ${formatShortDateBR(selectedDateToDelete)}?`,
+      affectedCount: dayCount,
+      dateOrMonthLabel: formatShortDateBR(selectedDateToDelete),
+      grossAmount: dayGross,
+    });
+  };
+
+  const handleRequestDeleteMonth = () => {
+    if (monthCount === 0) {
+      showFeedback(`Nenhum lançamento encontrado para o mês ${selectedMonthToDelete}.`, 'info');
+      return;
+    }
+    const [year, month] = selectedMonthToDelete.split('-');
+    const monthFormatted = `${month}/${year}`;
+
+    setConfirmModal({
+      isOpen: true,
+      type: 'month',
+      title: 'Excluir Dados do Mês Inteiro',
+      description: `Tem certeza que deseja apagar todos os lançamentos do mês ${monthFormatted}?`,
+      affectedCount: monthCount,
+      dateOrMonthLabel: monthFormatted,
+      grossAmount: monthGross,
+    });
+  };
+
+  const handleRequestDeleteAllEarnings = () => {
+    if (totalEarningsCount === 0) {
+      showFeedback('Não há lançamentos de faturamento para excluir.', 'info');
+      return;
+    }
+    setConfirmModal({
+      isOpen: true,
+      type: 'all_earnings',
+      title: 'Excluir Todos os Lançamentos de Todos os Dias',
+      description: 'Esta ação apagará permanentemente todo o histórico de faturamentos de todos os dias cadastrados.',
+      affectedCount: totalEarningsCount,
+      grossAmount: totalGrossAll,
+    });
+  };
+
+  const handleRequestResetAll = () => {
+    setConfirmModal({
+      isOpen: true,
+      type: 'reset_all',
+      title: 'Limpar Todos os Dados e Recomeçar do Zero',
+      description: 'Esta ação irá limpar todos os lançamentos diários, despesas e cartões cadastrados, deixando o aplicativo limpo para você começar do zero.',
+      affectedCount: totalEarningsCount,
+    });
+  };
+
+  const executeConfirmDelete = () => {
+    if (!confirmModal.type) return;
+
+    if (confirmModal.type === 'day') {
+      const removed = deleteDailyEarningsByDate(selectedDateToDelete);
+      showFeedback(`${removed} lançamento(s) do dia ${formatShortDateBR(selectedDateToDelete)} foram excluídos com sucesso!`);
+    } else if (confirmModal.type === 'month') {
+      const removed = deleteDailyEarningsByMonth(selectedMonthToDelete);
+      const [year, month] = selectedMonthToDelete.split('-');
+      showFeedback(`${removed} dia(s)/lançamento(s) do mês ${month}/${year} foram excluídos com sucesso!`);
+    } else if (confirmModal.type === 'all_earnings') {
+      const removed = deleteAllDailyEarnings();
+      showFeedback(`Todos os ${removed} lançamentos de faturamento foram excluídos com sucesso!`);
+    } else if (confirmModal.type === 'reset_all') {
+      clearAllUserData();
+      showFeedback('Todos os dados foram resetados com sucesso. O sistema está limpo!');
+    }
+
+    setConfirmModal({
+      isOpen: false,
+      type: null,
+      title: '',
+      description: '',
+      affectedCount: 0,
+    });
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -519,6 +665,174 @@ export const ProfileSettingsView: React.FC = () => {
           </div>
         </div>
 
+        {/* 5. GERENCIAMENTO & EXCLUSÃO DE DADOS */}
+        <div className="bg-[#0E1629] border border-rose-500/20 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
+          <div className="flex items-center justify-between flex-wrap gap-2">
+            <h3 className="text-xs font-bold text-rose-400 uppercase tracking-wider flex items-center gap-2">
+              <Trash2 className="w-4 h-4 text-rose-400" />
+              Gerenciamento & Exclusão de Dados
+            </h3>
+            <span className="text-[10px] bg-rose-500/10 text-rose-400 border border-rose-500/20 px-2.5 py-0.5 rounded-full font-bold">
+              {totalEarningsCount} lançamentos registrados
+            </span>
+          </div>
+
+          <p className="text-xs text-slate-400">
+            Você pode excluir lançamentos de <strong>um dia específico</strong>, de <strong>um mês inteiro</strong> ou apagar <strong>todos os dias</strong> para recomeçar o histórico.
+          </p>
+
+          {/* Feedback Toast */}
+          {deleteFeedback && (
+            <div className={`p-3 rounded-xl border text-xs font-semibold flex items-center justify-between gap-2 animate-in fade-in ${
+              deleteFeedback.type === 'success' 
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
+                : 'bg-cyan-500/10 border-cyan-500/30 text-cyan-400'
+            }`}>
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+                <span>{deleteFeedback.message}</span>
+              </div>
+              <button 
+                type="button" 
+                onClick={() => setDeleteFeedback(null)}
+                className="p-1 hover:bg-white/10 rounded cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            {/* Opção 1: Excluir 1 Dia Específico */}
+            <div className="p-3.5 rounded-xl bg-[#050B1A] border border-white/5 space-y-3 flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                    <CalendarDays className="w-3.5 h-3.5 text-cyan-400" />
+                    Excluir Dados de 1 Dia
+                  </label>
+                  <span className="text-[10px] text-slate-400 font-mono-num">
+                    {dayCount > 0 ? `${dayCount} reg. (${formatCurrency(dayGross)})` : '0 reg.'}
+                  </span>
+                </div>
+                
+                <input
+                  type="date"
+                  value={selectedDateToDelete}
+                  onChange={(e) => setSelectedDateToDelete(e.target.value)}
+                  className="w-full bg-[#0E1629] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-cyan-400"
+                />
+
+                <p className="text-[11px] text-slate-400 leading-tight">
+                  {dayCount > 0 
+                    ? `Apaga todos os faturamentos do dia ${formatShortDateBR(selectedDateToDelete)}.`
+                    : `Nenhum faturamento registrado nesta data.`}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleRequestDeleteDay}
+                disabled={dayCount === 0}
+                className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  dayCount > 0 
+                    ? 'bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 active:scale-[0.98]'
+                    : 'bg-white/5 border border-white/5 text-slate-500 cursor-not-allowed'
+                }`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Excluir Lançamentos do Dia</span>
+              </button>
+            </div>
+
+            {/* Opção 2: Excluir Mês Específico */}
+            <div className="p-3.5 rounded-xl bg-[#050B1A] border border-white/5 space-y-3 flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+                    <CalendarX className="w-3.5 h-3.5 text-amber-400" />
+                    Excluir Dados de 1 Mês
+                  </label>
+                  <span className="text-[10px] text-slate-400 font-mono-num">
+                    {monthCount > 0 ? `${monthCount} dias (${formatCurrency(monthGross)})` : '0 reg.'}
+                  </span>
+                </div>
+
+                <input
+                  type="month"
+                  value={selectedMonthToDelete}
+                  onChange={(e) => setSelectedMonthToDelete(e.target.value)}
+                  className="w-full bg-[#0E1629] border border-white/10 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400"
+                />
+
+                <p className="text-[11px] text-slate-400 leading-tight">
+                  {monthCount > 0 
+                    ? `Apaga todos os faturamentos de ${selectedMonthToDelete.split('-')[1]}/${selectedMonthToDelete.split('-')[0]} (${formatCurrency(monthGross)}).`
+                    : `Nenhum faturamento registrado no mês selecionado.`}
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleRequestDeleteMonth}
+                disabled={monthCount === 0}
+                className={`w-full py-2.5 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  monthCount > 0 
+                    ? 'bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 active:scale-[0.98]'
+                    : 'bg-white/5 border border-white/5 text-slate-500 cursor-not-allowed'
+                }`}
+              >
+                <CalendarX className="w-3.5 h-3.5" />
+                <span>Excluir Lançamentos do Mês</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Opção 3 & 4: Excluir Todos os Dias / Reset Geral */}
+          <div className="pt-3 border-t border-white/5 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {/* Excluir Todos os Faturamentos */}
+            <div className="p-3 rounded-xl bg-rose-500/5 border border-rose-500/20 flex items-center justify-between gap-2">
+              <div>
+                <span className="text-xs font-bold text-rose-300 block">Excluir Todos os Dias</span>
+                <span className="text-[11px] text-slate-400 block">
+                  {totalEarningsCount} registros salvos no total
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleRequestDeleteAllEarnings}
+                disabled={totalEarningsCount === 0}
+                className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
+                  totalEarningsCount > 0
+                    ? 'bg-rose-500 hover:bg-rose-600 text-white shadow-md shadow-rose-500/20 active:scale-[0.98]'
+                    : 'bg-white/5 text-slate-500 cursor-not-allowed'
+                }`}
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Excluir Todos</span>
+              </button>
+            </div>
+
+            {/* Resetar Geral (Zerar Tudo) */}
+            <div className="p-3 rounded-xl bg-slate-900 border border-white/10 flex items-center justify-between gap-2">
+              <div>
+                <span className="text-xs font-bold text-slate-200 block">Zerar Aplicativo</span>
+                <span className="text-[11px] text-slate-400 block">
+                  Limpa tudo e recomeça do zero
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleRequestResetAll}
+                className="py-2 px-3 rounded-xl bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-bold flex items-center gap-1.5 transition-all active:scale-[0.98] cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Limpar Tudo</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
         {/* Submit */}
         <div className="flex justify-end gap-3">
           <button
@@ -530,6 +844,58 @@ export const ProfileSettingsView: React.FC = () => {
           </button>
         </div>
       </form>
+
+      {/* Confirmation Modal */}
+      {confirmModal.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in">
+          <div className="bg-[#0E1629] border border-rose-500/30 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl shadow-black/80 space-y-4 text-slate-100">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                <AlertTriangle className="w-6 h-6" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-white">
+                  {confirmModal.title}
+                </h3>
+                <span className="text-xs text-rose-400 font-semibold">
+                  Ação irreversível
+                </span>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-300 leading-relaxed">
+              {confirmModal.description}
+            </p>
+
+            {confirmModal.grossAmount !== undefined && confirmModal.grossAmount > 0 && (
+              <div className="p-3 rounded-xl bg-[#050B1A] border border-white/5 text-xs text-slate-300 flex items-center justify-between">
+                <span>Total de faturamento a ser apagado:</span>
+                <span className="font-bold text-rose-400 font-mono-num">
+                  {formatCurrency(confirmModal.grossAmount)}
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-white/5">
+              <button
+                type="button"
+                onClick={() => setConfirmModal({ isOpen: false, type: null, title: '', description: '', affectedCount: 0 })}
+                className="py-2 px-4 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-bold transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={executeConfirmDelete}
+                className="py-2 px-4 rounded-xl bg-rose-500 hover:bg-rose-600 active:scale-[0.98] text-white text-xs font-bold shadow-lg shadow-rose-500/20 flex items-center gap-1.5 transition-all cursor-pointer"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+                <span>Confirmar Exclusão</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
