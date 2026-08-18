@@ -19,7 +19,10 @@ import {
   Sliders,
   Zap,
   Info,
-  X
+  X,
+  Lock,
+  Unlock,
+  Edit3
 } from 'lucide-react';
 import { formatCurrency } from '../utils/dateUtils';
 import { GoalType } from '../types';
@@ -33,7 +36,6 @@ export const GoalsPlanningView: React.FC = () => {
     creditCards, 
     dailyEarnings,
     setIsSalaryGoalModalOpen,
-    setIsVehicleModalOpen
   } = useFinancial();
 
   const [goalType, setGoalType] = useState<GoalType>(profile.goalType || 'liquida');
@@ -49,7 +51,9 @@ export const GoalsPlanningView: React.FC = () => {
     : 0;
 
   // Suggested default in R$/day based on engine/fuel type or real average
-  const initialDailyFuel = realAverageDailyFuel > 0
+  const initialDailyFuel = profile.fuelDailyEstimate !== undefined && profile.fuelDailyEstimate !== null
+    ? profile.fuelDailyEstimate
+    : realAverageDailyFuel > 0
     ? realAverageDailyFuel
     : profile.engineType === 'eletrico'
     ? 15
@@ -58,7 +62,21 @@ export const GoalsPlanningView: React.FC = () => {
     : 70;
 
   const [dailyFuelCost, setDailyFuelCost] = useState<number>(initialDailyFuel);
+  const [isLocked, setIsLocked] = useState<boolean>(profile.routineLocked ?? true);
   const [savedSuccess, setSavedSuccess] = useState(false);
+
+  // Sync state when profile updates from cloud/storage
+  React.useEffect(() => {
+    if (profile.fuelDailyEstimate !== undefined && profile.fuelDailyEstimate !== null) {
+      setDailyFuelCost(profile.fuelDailyEstimate);
+    }
+    if (profile.monthlyGoalNet) setDesiredNet(profile.monthlyGoalNet);
+    if (profile.monthlyGoalGross) setDesiredGross(profile.monthlyGoalGross);
+    if (profile.goalType) setGoalType(profile.goalType);
+    if (profile.workDaysPerWeek) setWorkDays(profile.workDaysPerWeek);
+    if (profile.workDaysPerMonth) setWorkDaysMonth(profile.workDaysPerMonth);
+    if (profile.routineLocked !== undefined) setIsLocked(profile.routineLocked);
+  }, [profile.fuelDailyEstimate, profile.monthlyGoalNet, profile.monthlyGoalGross, profile.goalType, profile.workDaysPerWeek, profile.workDaysPerMonth, profile.routineLocked]);
 
   // Fixed monthly commitments sum
   const monthlyExpensesSum = expenses
@@ -110,7 +128,11 @@ export const GoalsPlanningView: React.FC = () => {
       monthlyGoalGross: simulatedRequiredGross,
       workDaysPerWeek: workDays,
       workDaysPerMonth: workingDaysInMonth,
+      fuelDailyEstimate: dailyFuelCost,
+      routineLocked: true,
     });
+
+    setIsLocked(true);
 
     try {
       confetti({
@@ -143,13 +165,23 @@ export const GoalsPlanningView: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={() => setIsSalaryGoalModalOpen(true)}
-            className="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center gap-1.5"
-          >
-            <Sliders className="w-4 h-4" />
-            <span>Ajuste Rápido</span>
-          </button>
+          {isLocked ? (
+            <button
+              onClick={() => setIsLocked(false)}
+              className="px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center gap-1.5 shadow-sm"
+            >
+              <Edit3 className="w-4 h-4" />
+              <span>Editar Parâmetros</span>
+            </button>
+          ) : (
+            <button
+              onClick={() => setIsLocked(true)}
+              className="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center gap-1.5 border border-white/10"
+            >
+              <Lock className="w-4 h-4" />
+              <span>Trancar</span>
+            </button>
+          )}
 
           <motion.button
             whileTap={{ scale: 0.96 }}
@@ -167,12 +199,12 @@ export const GoalsPlanningView: React.FC = () => {
                 className="flex items-center gap-1.5"
               >
                 <CheckCircle2 className="w-4 h-4 stroke-[3]" />
-                <span>Salvo com Sucesso!</span>
+                <span>Salvo e Trancado!</span>
               </motion.div>
             ) : (
               <>
                 <CheckCircle2 className="w-4 h-4 stroke-[3]" />
-                <span>Salvar no Meu Perfil</span>
+                <span>Salvar e Trancar Metas</span>
               </>
             )}
           </motion.button>
@@ -249,20 +281,54 @@ export const GoalsPlanningView: React.FC = () => {
       {/* Interactive Simulator Card */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Interactive Controls */}
-        <div className="lg:col-span-6 bg-[#0E1629] border border-white/5 rounded-2xl p-4 sm:p-5 space-y-5 shadow-xl">
+        <div className={`lg:col-span-6 bg-[#0E1629] border rounded-2xl p-4 sm:p-5 space-y-5 shadow-xl transition-all ${
+          isLocked ? 'border-white/5 opacity-95' : 'border-amber-500/30 ring-1 ring-amber-500/20'
+        }`}>
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-white uppercase tracking-wider flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-cyan-400" />
               Ajustar Parâmetros da Rotina
             </h3>
+            {isLocked ? (
+              <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-white/10 flex items-center gap-1.5">
+                <Lock className="w-3 h-3 text-amber-400" />
+                <span>Trancado</span>
+              </span>
+            ) : (
+              <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 flex items-center gap-1.5 animate-pulse">
+                <Unlock className="w-3 h-3 text-amber-300" />
+                <span>Editando</span>
+              </span>
+            )}
           </div>
+
+          {/* Lock Notice Banner */}
+          {isLocked && (
+            <div className="p-3 rounded-xl bg-[#050B1A] border border-white/5 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Lock className="w-4 h-4 text-slate-400 shrink-0" />
+                <p className="text-xs text-slate-400">
+                  Parâmetros protegidos contra toques acidentais.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsLocked(false)}
+                className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-xs font-bold transition-all cursor-pointer flex items-center gap-1 shrink-0 border border-amber-500/30"
+              >
+                <Edit3 className="w-3 h-3" />
+                <span>Destravar</span>
+              </button>
+            </div>
+          )}
 
           {/* Goal Type Switcher */}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-300">Tipo de Meta</label>
-            <div className="grid grid-cols-2 gap-2 bg-[#050B1A] p-1.5 rounded-xl border border-white/5">
+            <div className={`grid grid-cols-2 gap-2 bg-[#050B1A] p-1.5 rounded-xl border border-white/5 ${isLocked ? 'opacity-70 pointer-events-none' : ''}`}>
               <button
                 type="button"
+                disabled={isLocked}
                 onClick={() => setGoalType('liquida')}
                 className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   goalType === 'liquida'
@@ -274,6 +340,7 @@ export const GoalsPlanningView: React.FC = () => {
               </button>
               <button
                 type="button"
+                disabled={isLocked}
                 onClick={() => setGoalType('bruta')}
                 className={`py-2 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                   goalType === 'bruta'
@@ -288,7 +355,7 @@ export const GoalsPlanningView: React.FC = () => {
 
           {/* Sliders for Net / Gross Goal */}
           {goalType === 'liquida' ? (
-            <div className="space-y-2">
+            <div className={`space-y-2 ${isLocked ? 'opacity-75' : ''}`}>
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-slate-300">
                   Quanto você quer levar limpo para casa no mês?
@@ -302,9 +369,10 @@ export const GoalsPlanningView: React.FC = () => {
                 min="2000"
                 max="15000"
                 step="250"
+                disabled={isLocked}
                 value={desiredNet}
                 onChange={(e) => setDesiredNet(Number(e.target.value))}
-                className="w-full accent-[#00D1B2] cursor-pointer"
+                className={`w-full accent-[#00D1B2] ${isLocked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
               />
               <div className="flex justify-between text-[10px] text-slate-500">
                 <span>R$ 2.000</span>
@@ -313,7 +381,7 @@ export const GoalsPlanningView: React.FC = () => {
               </div>
             </div>
           ) : (
-            <div className="space-y-2">
+            <div className={`space-y-2 ${isLocked ? 'opacity-75' : ''}`}>
               <div className="flex items-center justify-between">
                 <label className="text-xs font-semibold text-slate-300">
                   Quanto você quer faturar bruto no mês?
@@ -327,9 +395,10 @@ export const GoalsPlanningView: React.FC = () => {
                 min="4000"
                 max="25000"
                 step="500"
+                disabled={isLocked}
                 value={desiredGross}
                 onChange={(e) => setDesiredGross(Number(e.target.value))}
-                className="w-full accent-cyan-400 cursor-pointer"
+                className={`w-full accent-cyan-400 ${isLocked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
               />
               <div className="flex justify-between text-[10px] text-slate-500">
                 <span>R$ 4.000</span>
@@ -340,7 +409,7 @@ export const GoalsPlanningView: React.FC = () => {
           )}
 
           {/* Working Days Per Week */}
-          <div className="space-y-2 pt-2 border-t border-white/5">
+          <div className={`space-y-2 pt-2 border-t border-white/5 ${isLocked ? 'opacity-80' : ''}`}>
             <div className="flex items-center justify-between">
               <label className="text-xs font-semibold text-slate-300">
                 Quantos dias por semana você pretende rodar?
@@ -354,11 +423,14 @@ export const GoalsPlanningView: React.FC = () => {
                 <button
                   key={d}
                   type="button"
+                  disabled={isLocked}
                   onClick={() => {
                     setWorkDays(d);
                     setWorkDaysMonth(Math.round((d / 7) * 30));
                   }}
-                  className={`py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                  className={`py-2 rounded-xl text-xs font-bold transition-all border ${
+                    isLocked ? 'cursor-not-allowed' : 'cursor-pointer'
+                  } ${
                     workDays === d
                       ? 'bg-cyan-500/20 border-cyan-500/40 text-cyan-300 shadow-sm shadow-cyan-500/20'
                       : 'bg-[#050B1A] border-white/5 text-slate-400 hover:text-slate-200'
@@ -394,7 +466,7 @@ export const GoalsPlanningView: React.FC = () => {
             </div>
 
             {/* Quick Buttons for Real Reais */}
-            <div className="grid grid-cols-4 gap-2">
+            <div className={`grid grid-cols-4 gap-2 ${isLocked ? 'opacity-70 pointer-events-none' : ''}`}>
               {[
                 { val: 0, label: 'R$ 0', desc: 'Elétrico' },
                 { val: 45, label: 'R$ 45', desc: 'GNV' },
@@ -404,8 +476,11 @@ export const GoalsPlanningView: React.FC = () => {
                 <button
                   key={p.val}
                   type="button"
+                  disabled={isLocked}
                   onClick={() => setDailyFuelCost(p.val)}
-                  className={`py-2 px-1 rounded-xl text-xs font-bold transition-all cursor-pointer border flex flex-col items-center ${
+                  className={`py-2 px-1 rounded-xl text-xs font-bold transition-all border flex flex-col items-center ${
+                    isLocked ? 'cursor-not-allowed' : 'cursor-pointer'
+                  } ${
                     dailyFuelCost === p.val
                       ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 shadow-sm shadow-amber-500/20'
                       : 'bg-[#050B1A] border-white/5 text-slate-400 hover:text-slate-200'
@@ -424,9 +499,10 @@ export const GoalsPlanningView: React.FC = () => {
                 min="0"
                 max="200"
                 step="5"
+                disabled={isLocked}
                 value={dailyFuelCost}
                 onChange={(e) => setDailyFuelCost(Number(e.target.value))}
-                className="w-full accent-amber-400 cursor-pointer"
+                className={`w-full accent-amber-400 ${isLocked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
               />
               <div className="flex justify-between text-[10px] text-slate-500">
                 <span>R$ 0/dia</span>
@@ -436,7 +512,7 @@ export const GoalsPlanningView: React.FC = () => {
             </div>
 
             {/* Real Average Badge if user has launched earnings */}
-            {realAverageDailyFuel > 0 && (
+            {realAverageDailyFuel > 0 && !isLocked && (
               <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between gap-2">
                 <div className="text-[11px] text-amber-200">
                   <span>Sua média real registrada nos lançamentos: </span>
