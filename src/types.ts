@@ -111,7 +111,7 @@ export interface DailyEarning {
   date: string; // YYYY-MM-DD
   uber: number;
   novenove: number; // 99 App
-  ifood: number;
+  ifood?: number;
   indrive: number;
   outros: number;
   totalGross: number;
@@ -122,6 +122,7 @@ export interface DailyEarning {
   hoursWorked?: number;
   kmDriven?: number;
   ridesCount?: number;
+  isDayFinished?: boolean;
   notes?: string;
 }
 

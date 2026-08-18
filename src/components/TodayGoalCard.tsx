@@ -42,7 +42,13 @@ export const TodayGoalCard: React.FC = () => {
 
   // Check if current simulated date (e.g. 18 de agosto) is already logged/finished
   const todayEarning = dailyEarnings.find((e) => e.date === simulatedDate);
-  const isTodayFinished = !!todayEarning && ((todayEarning.totalGross || 0) > 0 || (todayEarning.hoursWorked || 0) > 0);
+  const isTodayFinished = !!todayEarning && (
+    todayEarning.isDayFinished === true ||
+    (todayEarning.totalGross || 0) > 0 ||
+    (todayEarning.hoursWorked || 0) > 0 ||
+    (todayEarning.fuelCost || 0) > 0 ||
+    (todayEarning.otherCosts || 0) > 0
+  );
 
   // Compute next day (tomorrow) date string
   const tomorrowDateStr = useMemo(() => {
@@ -328,7 +334,11 @@ export const TodayGoalCard: React.FC = () => {
                   {formatCurrency(todayEarning.totalGross)}
                 </span>
                 <span className="text-[10px] text-emerald-400 mt-0.5 block">
-                  {todayEarning.ridesCount ? `${todayEarning.ridesCount} corridas` : 'Turno registrado'}
+                  {todayEarning.ridesCount
+                    ? `${todayEarning.ridesCount} corridas`
+                    : todayEarning.totalGross === 0
+                    ? 'Folga / Sem corridas'
+                    : 'Turno registrado'}
                 </span>
               </div>
 

@@ -10,7 +10,11 @@ import {
   Sparkles, 
   Check, 
   Calendar,
-  Layers
+  Layers,
+  Moon,
+  Sun,
+  CheckCircle2,
+  HelpCircle
 } from 'lucide-react';
 import { formatCurrency, getTodayString } from '../utils/dateUtils';
 
@@ -27,7 +31,6 @@ export const QuickAddEarningModal: React.FC = () => {
   const [date, setDate] = useState<string>(simulatedDate);
   const [uber, setUber] = useState<string>('');
   const [novenove, setNovenove] = useState<string>('');
-  const [ifood, setIfood] = useState<string>('');
   const [indrive, setIndrive] = useState<string>('');
   const [outros, setOutros] = useState<string>('');
   const [fuelCost, setFuelCost] = useState<string>('');
@@ -35,6 +38,7 @@ export const QuickAddEarningModal: React.FC = () => {
   const [hoursWorked, setHoursWorked] = useState<string>('');
   const [kmDriven, setKmDriven] = useState<string>('');
   const [ridesCount, setRidesCount] = useState<string>('');
+  const [isDayFinished, setIsDayFinished] = useState<boolean>(true);
   const [notes, setNotes] = useState<string>('');
 
   // Load existing data for selected date if available
@@ -45,7 +49,6 @@ export const QuickAddEarningModal: React.FC = () => {
     if (existing) {
       setUber(existing.uber > 0 ? String(existing.uber) : '');
       setNovenove(existing.novenove > 0 ? String(existing.novenove) : '');
-      setIfood(existing.ifood > 0 ? String(existing.ifood) : '');
       setIndrive(existing.indrive > 0 ? String(existing.indrive) : '');
       setOutros(existing.outros > 0 ? String(existing.outros) : '');
       setFuelCost(existing.fuelCost > 0 ? String(existing.fuelCost) : '');
@@ -53,11 +56,11 @@ export const QuickAddEarningModal: React.FC = () => {
       setHoursWorked(existing.hoursWorked ? String(existing.hoursWorked) : '');
       setKmDriven(existing.kmDriven ? String(existing.kmDriven) : '');
       setRidesCount(existing.ridesCount ? String(existing.ridesCount) : '');
+      setIsDayFinished(existing.isDayFinished !== false);
       setNotes(existing.notes || '');
     } else {
       setUber('');
       setNovenove('');
-      setIfood('');
       setIndrive('');
       setOutros('');
       setFuelCost('');
@@ -65,6 +68,7 @@ export const QuickAddEarningModal: React.FC = () => {
       setHoursWorked('');
       setKmDriven('');
       setRidesCount('');
+      setIsDayFinished(true);
       setNotes('');
     }
   }, [isAddEarningModalOpen, simulatedDate, dailyEarnings]);
@@ -75,7 +79,6 @@ export const QuickAddEarningModal: React.FC = () => {
     if (existing) {
       setUber(existing.uber > 0 ? String(existing.uber) : '');
       setNovenove(existing.novenove > 0 ? String(existing.novenove) : '');
-      setIfood(existing.ifood > 0 ? String(existing.ifood) : '');
       setIndrive(existing.indrive > 0 ? String(existing.indrive) : '');
       setOutros(existing.outros > 0 ? String(existing.outros) : '');
       setFuelCost(existing.fuelCost > 0 ? String(existing.fuelCost) : '');
@@ -83,11 +86,11 @@ export const QuickAddEarningModal: React.FC = () => {
       setHoursWorked(existing.hoursWorked ? String(existing.hoursWorked) : '');
       setKmDriven(existing.kmDriven ? String(existing.kmDriven) : '');
       setRidesCount(existing.ridesCount ? String(existing.ridesCount) : '');
+      setIsDayFinished(existing.isDayFinished !== false);
       setNotes(existing.notes || '');
     } else {
       setUber('');
       setNovenove('');
-      setIfood('');
       setIndrive('');
       setOutros('');
       setFuelCost('');
@@ -95,16 +98,16 @@ export const QuickAddEarningModal: React.FC = () => {
       setHoursWorked('');
       setKmDriven('');
       setRidesCount('');
+      setIsDayFinished(true);
       setNotes('');
     }
   };
 
   const nUber = parseFloat(uber) || 0;
   const nNovenove = parseFloat(novenove) || 0;
-  const nIfood = parseFloat(ifood) || 0;
   const nIndrive = parseFloat(indrive) || 0;
   const nOutros = parseFloat(outros) || 0;
-  const totalGross = nUber + nNovenove + nIfood + nIndrive + nOutros;
+  const totalGross = nUber + nNovenove + nIndrive + nOutros;
 
   const nFuel = parseFloat(fuelCost) || 0;
   const nOtherCosts = parseFloat(otherCosts) || 0;
@@ -113,13 +116,12 @@ export const QuickAddEarningModal: React.FC = () => {
   const netProfit = totalGross - totalCosts;
   const marginPercent = totalGross > 0 ? Math.round((netProfit / totalGross) * 100) : 0;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveWithFinish = (finishState: boolean) => {
     addOrUpdateDailyEarning({
       date,
       uber: nUber,
       novenove: nNovenove,
-      ifood: nIfood,
+      ifood: 0,
       indrive: nIndrive,
       outros: nOutros,
       totalGross,
@@ -130,9 +132,15 @@ export const QuickAddEarningModal: React.FC = () => {
       hoursWorked: parseFloat(hoursWorked) || undefined,
       kmDriven: parseFloat(kmDriven) || undefined,
       ridesCount: parseInt(ridesCount, 10) || undefined,
-      notes: notes.trim() || undefined,
+      isDayFinished: finishState,
+      notes: notes.trim() || (finishState && totalGross === 0 ? 'Dia encerrado (Folga / R$ 0)' : undefined),
     });
     setIsAddEarningModalOpen(false);
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    handleSaveWithFinish(isDayFinished);
   };
 
   const existingRecord = dailyEarnings.find((e) => e.date === date);
@@ -185,7 +193,7 @@ export const QuickAddEarningModal: React.FC = () => {
             />
           </div>
 
-          {/* Earnings Section */}
+          {/* Earnings Section (iFood removed) */}
           <div className="space-y-3 pt-1">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[#00D1B2] uppercase tracking-wider flex items-center gap-1.5">
@@ -197,7 +205,7 @@ export const QuickAddEarningModal: React.FC = () => {
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {/* Uber */}
               <div className="bg-[#050B1A] p-2.5 rounded-xl border border-white/5 space-y-1">
                 <span className="text-[11px] font-bold text-slate-300 block">Uber</span>
@@ -227,23 +235,6 @@ export const QuickAddEarningModal: React.FC = () => {
                     placeholder="0,00"
                     value={novenove}
                     onChange={(e) => setNovenove(e.target.value)}
-                    className="w-full bg-[#0E1629] border border-white/10 rounded-lg pl-8 pr-2.5 py-1.5 text-sm text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
-                  />
-                </div>
-              </div>
-
-              {/* iFood / Entregas */}
-              <div className="bg-[#050B1A] p-2.5 rounded-xl border border-white/5 space-y-1">
-                <span className="text-[11px] font-bold text-rose-400 block">iFood / Entregas</span>
-                <div className="relative">
-                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-500 font-bold">R$</span>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    placeholder="0,00"
-                    value={ifood}
-                    onChange={(e) => setIfood(e.target.value)}
                     className="w-full bg-[#0E1629] border border-white/10 rounded-lg pl-8 pr-2.5 py-1.5 text-sm text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
                   />
                 </div>
@@ -385,25 +376,62 @@ export const QuickAddEarningModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Submit Action */}
-          <div className="pt-2 flex items-center justify-end gap-2">
+          {/* Encerrar o Dia Checkbox / Card */}
+          <div className="bg-[#050B1A] border border-cyan-500/20 rounded-xl p-3 space-y-1.5 shadow-inner">
+            <label className="flex items-start gap-2.5 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={isDayFinished}
+                onChange={(e) => setIsDayFinished(e.target.checked)}
+                className="w-4 h-4 rounded border-white/20 bg-slate-800 text-cyan-400 focus:ring-0 cursor-pointer accent-cyan-400 mt-0.5"
+              />
+              <div>
+                <span className="text-xs font-bold text-white block flex items-center gap-1.5">
+                  <Moon className="w-3.5 h-3.5 text-cyan-400" />
+                  Encerrar o dia de trabalho (Hoje)
+                </span>
+                <span className="text-[11px] text-slate-400 leading-snug block mt-0.5">
+                  Ao encerrar (mesmo se não trabalhou / folga de R$ 0 ou fim de turno), a tela inicial já mostrará o resumo e a meta recomendada para o próximo dia (amanhã).
+                </span>
+              </div>
+            </label>
+          </div>
+
+          {/* Submit Actions */}
+          <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 border-t border-white/5">
             <button
               type="button"
               onClick={() => setIsAddEarningModalOpen(false)}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
+              className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer text-center"
             >
               Cancelar
             </button>
-            <button
-              type="submit"
-              className="px-5 py-2 rounded-xl bg-[#00D1B2] hover:bg-[#00c4a7] text-slate-950 font-bold text-xs sm:text-sm shadow-md shadow-[#00D1B2]/20 transition-all cursor-pointer flex items-center gap-1.5"
-            >
-              <Check className="w-4 h-4 stroke-[3]" />
-              <span>{existingRecord ? 'Atualizar Faturamento' : 'Salvar Faturamento'}</span>
-            </button>
+
+            <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
+              {/* Direct "Encerrar Dia" Button */}
+              <button
+                type="button"
+                onClick={() => handleSaveWithFinish(true)}
+                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-gradient-to-r from-cyan-600/30 to-cyan-500/20 hover:from-cyan-600/40 hover:to-cyan-500/30 text-cyan-300 border border-cyan-500/40 font-bold text-xs sm:text-sm transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-sm"
+                title="Salva e já encerra o dia para ver as metas de amanhã"
+              >
+                <Moon className="w-4 h-4" />
+                <span>{totalGross === 0 ? 'Encerrar Dia (Folga / R$ 0)' : 'Encerrar o Dia'}</span>
+              </button>
+
+              {/* Standard Save */}
+              <button
+                type="submit"
+                className="flex-1 sm:flex-initial px-4 py-2.5 rounded-xl bg-[#00D1B2] hover:bg-[#00c4a7] text-slate-950 font-black text-xs sm:text-sm shadow-md shadow-[#00D1B2]/20 transition-all cursor-pointer flex items-center justify-center gap-1.5"
+              >
+                <Check className="w-4 h-4 stroke-[3]" />
+                <span>{existingRecord ? 'Atualizar' : 'Salvar Faturamento'}</span>
+              </button>
+            </div>
           </div>
         </form>
       </div>
     </div>
   );
 };
+
