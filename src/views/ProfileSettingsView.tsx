@@ -50,7 +50,6 @@ export const ProfileSettingsView: React.FC = () => {
     updateProfile, 
     authUser, 
     logout,
-    saveVehicleAndSyncExpenses,
     setIsSalaryGoalModalOpen,
     setIsVehicleModalOpen,
     dailyEarnings,
@@ -74,11 +73,6 @@ export const ProfileSettingsView: React.FC = () => {
   const [fuelType, setFuelType] = useState<FuelType>(profile.fuelType || 'flex');
   const [ownership, setOwnership] = useState<VehicleOwnership>(profile.ownership || 'financiado');
 
-  // Vehicle Expenses
-  const [insuranceMonthly, setInsuranceMonthly] = useState(String(profile.insuranceMonthly ?? 280));
-  const [vehicleMonthlyPayment, setVehicleMonthlyPayment] = useState(String(profile.vehicleMonthlyPayment ?? 1450));
-  const [internetMonthly, setInternetMonthly] = useState(String(profile.internetMonthly ?? 79.9));
-
   // Goal settings
   const [goalType, setGoalType] = useState<GoalType>(profile.goalType || 'liquida');
   const [monthlyGoalNet, setMonthlyGoalNet] = useState(String(profile.monthlyGoalNet || 5000));
@@ -87,7 +81,6 @@ export const ProfileSettingsView: React.FC = () => {
   const [workDaysPerMonth, setWorkDaysPerMonth] = useState(String(profile.workDaysPerMonth || 25));
 
   const [reserveFundBalance, setReserveFundBalance] = useState(String(profile.reserveFundBalance || profile.initialReserveBalance || 0));
-  const [syncWithExpenses, setSyncWithExpenses] = useState(true);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   // Data deletion states
@@ -227,12 +220,6 @@ export const ProfileSettingsView: React.FC = () => {
       engineType,
       fuelType: isElectric ? 'eletricidade' : fuelType,
       ownership,
-      insuranceMonthly: parseFloat(insuranceMonthly) || 0,
-      vehicleMonthlyPayment: !isAVista ? (parseFloat(vehicleMonthlyPayment) || 0) : 0,
-      internetMonthly: parseFloat(internetMonthly) || 0,
-      maintenanceEstimated: 0,
-      tiresEstimated: 0,
-      oilChangeEstimated: 0,
       goalType,
       monthlyGoalNet: parseFloat(monthlyGoalNet) || 5000,
       monthlyGoalGross: parseFloat(monthlyGoalGross) || 9500,
@@ -242,7 +229,7 @@ export const ProfileSettingsView: React.FC = () => {
       initialReserveBalance: parseFloat(reserveFundBalance) || 0,
     };
 
-    saveVehicleAndSyncExpenses(vehicleData, syncWithExpenses);
+    updateProfile(vehicleData);
 
     try {
       confetti({
@@ -556,95 +543,17 @@ export const ProfileSettingsView: React.FC = () => {
             </div>
           </div>
 
-          {/* 3. CUSTOS MENSAIS DO CARRO */}
-          <div className="bg-[#050B1A] border border-white/5 rounded-xl p-3.5 space-y-3">
-            <span className="text-xs font-bold text-slate-300 uppercase tracking-wider block">
-              Custos Mensais do Veículo
-            </span>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {/* Seguro: valor mensal */}
-              <div>
-                <label className="block text-xs text-slate-400 mb-1 font-semibold flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
-                  Seguro (Mensal)
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 font-bold">R$</span>
-                  <input
-                    type="number"
-                    step="10"
-                    value={insuranceMonthly}
-                    onChange={(e) => setInsuranceMonthly(e.target.value)}
-                    placeholder="280.00"
-                    className="w-full bg-[#0E1629] border border-white/5 rounded-xl pl-8 pr-3.5 py-2 text-sm text-white font-mono-num focus:outline-none focus:border-cyan-500"
-                  />
-                </div>
-              </div>
-
-              {/* Aluguel do carro / Financiamento: valor mensal */}
-              {!isAVista ? (
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1 font-semibold flex items-center gap-1 truncate">
-                    <Car className="w-3.5 h-3.5 text-purple-400" />
-                    {ownership === 'alugado' ? 'Aluguel Carro (Mensal)' : 'Financiamento (Mensal)'}
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 font-bold">R$</span>
-                    <input
-                      type="number"
-                      step="10"
-                      value={vehicleMonthlyPayment}
-                      onChange={(e) => setVehicleMonthlyPayment(e.target.value)}
-                      placeholder="1450.00"
-                      className="w-full bg-[#0E1629] border border-white/5 rounded-xl pl-8 pr-3.5 py-2 text-sm text-white font-mono-num focus:outline-none focus:border-cyan-500"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1 font-semibold">
-                    Aluguel / Financiamento
-                  </label>
-                  <div className="w-full bg-[#0E1629]/60 border border-dashed border-white/10 rounded-xl px-3 py-2 text-xs text-[#00D1B2] font-semibold flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Carro Quitado</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Internet */}
-              <div>
-                <label className="block text-xs text-slate-400 mb-1 font-semibold flex items-center gap-1">
-                  <Wifi className="w-3.5 h-3.5 text-amber-400" />
-                  Internet / Celular
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-500 font-bold">R$</span>
-                  <input
-                    type="number"
-                    step="5"
-                    value={internetMonthly}
-                    onChange={(e) => setInternetMonthly(e.target.value)}
-                    placeholder="79.90"
-                    className="w-full bg-[#0E1629] border border-white/5 rounded-xl pl-8 pr-3.5 py-2 text-sm text-white font-mono-num focus:outline-none focus:border-cyan-500"
-                  />
-                </div>
-              </div>
+          {/* Explanatory Tip on registering expenses with exact dates */}
+          <div className="bg-[#050B1A] border border-cyan-500/20 rounded-xl p-3.5 space-y-2">
+            <div className="flex items-center gap-2 text-cyan-400">
+              <Calendar className="w-4 h-4 flex-shrink-0" />
+              <span className="text-xs font-bold uppercase tracking-wider">
+                Como cadastrar suas contas com a data correta
+              </span>
             </div>
-          </div>
-
-          {/* Sync toggle */}
-          <div className="pt-1">
-            <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={syncWithExpenses}
-                onChange={(e) => setSyncWithExpenses(e.target.checked)}
-                className="w-4 h-4 rounded bg-[#050B1A] border-white/20 text-[#00D1B2] focus:ring-0 cursor-pointer"
-              />
-              <span>Sincronizar e atualizar automaticamente as despesas do veículo no painel</span>
-            </label>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Para evitar datas automáticas incorretas, cadastre suas contas (parcela do carro, seguro, plano de celular, IPVA, etc.) diretamente no <strong>Calendário</strong> (clicando no dia exato do vencimento) ou no botão <strong>+ Despesa</strong> no Início.
+            </p>
           </div>
         </div>
 

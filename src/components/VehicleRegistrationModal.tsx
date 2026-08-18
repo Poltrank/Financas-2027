@@ -5,27 +5,21 @@ import {
   X, 
   Fuel, 
   Zap, 
-  ShieldCheck, 
-  Wifi, 
-  Wrench, 
-  Disc, 
-  Droplet, 
-  DollarSign, 
   Check, 
   Sparkles,
-  Info,
+  Calendar,
   Layers,
-  HelpCircle
+  PlusCircle
 } from 'lucide-react';
 import { EngineType, FuelType, VehicleOwnership } from '../types';
-import { formatCurrency } from '../utils/dateUtils';
 
 export const VehicleRegistrationModal: React.FC = () => {
   const { 
     isVehicleModalOpen, 
     setIsVehicleModalOpen, 
     profile, 
-    saveVehicleAndSyncExpenses 
+    updateProfile,
+    setIsAddExpenseModalOpen
   } = useFinancial();
 
   const [vehicleModel, setVehicleModel] = useState(profile.vehicleModel || '');
@@ -33,13 +27,6 @@ export const VehicleRegistrationModal: React.FC = () => {
   const [engineType, setEngineType] = useState<EngineType>(profile.engineType || 'combustao');
   const [fuelType, setFuelType] = useState<FuelType>(profile.fuelType || 'flex');
   const [ownership, setOwnership] = useState<VehicleOwnership>(profile.ownership || 'financiado');
-
-  // General monthly costs
-  const [insuranceMonthly, setInsuranceMonthly] = useState<number>(profile.insuranceMonthly ?? 280);
-  const [vehicleMonthlyPayment, setVehicleMonthlyPayment] = useState<number>(profile.vehicleMonthlyPayment ?? 1450);
-  const [internetMonthly, setInternetMonthly] = useState<number>(profile.internetMonthly ?? 79.9);
-
-  const [syncExpenses, setSyncExpenses] = useState(true);
 
   // Sync state whenever modal opens
   useEffect(() => {
@@ -49,42 +36,23 @@ export const VehicleRegistrationModal: React.FC = () => {
       setEngineType(profile.engineType || 'combustao');
       setFuelType(profile.fuelType || 'flex');
       setOwnership(profile.ownership || 'financiado');
-      setInsuranceMonthly(profile.insuranceMonthly ?? 280);
-      setVehicleMonthlyPayment(profile.vehicleMonthlyPayment ?? 1450);
-      setInternetMonthly(profile.internetMonthly ?? 79.9);
     }
   }, [isVehicleModalOpen, profile]);
 
   if (!isVehicleModalOpen) return null;
 
-  const isAVista = ownership === 'proprio_a_vista';
   const isElectric = engineType === 'eletrico';
-
-  // Calculate monthly total commitments from car
-  const totalCarMonthly = 
-    (insuranceMonthly || 0) +
-    (!isAVista ? (vehicleMonthlyPayment || 0) : 0) +
-    (internetMonthly || 0);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    saveVehicleAndSyncExpenses(
-      {
-        vehicleModel: vehicleModel.trim() || 'Veículo do Motorista',
-        vehicleYear: vehicleYear.trim() || '2023',
-        engineType,
-        fuelType: isElectric ? 'eletricidade' : fuelType,
-        ownership,
-        insuranceMonthly: Number(insuranceMonthly) || 0,
-        vehicleMonthlyPayment: !isAVista ? (Number(vehicleMonthlyPayment) || 0) : 0,
-        internetMonthly: Number(internetMonthly) || 0,
-        maintenanceEstimated: 0,
-        tiresEstimated: 0,
-        oilChangeEstimated: 0,
-      },
-      syncExpenses
-    );
+    updateProfile({
+      vehicleModel: vehicleModel.trim() || 'Veículo do Motorista',
+      vehicleYear: vehicleYear.trim() || '2023',
+      engineType,
+      fuelType: isElectric ? 'eletricidade' : fuelType,
+      ownership,
+    });
 
     setIsVehicleModalOpen(false);
   };
@@ -100,10 +68,10 @@ export const VehicleRegistrationModal: React.FC = () => {
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-black text-white tracking-tight uppercase">
-                Cadastro & Custos do Carro
+                Cadastro do Veículo
               </h2>
               <p className="text-xs text-slate-400">
-                Configure os custos fixos e provisões do seu instrumento de trabalho
+                Configure os dados do seu instrumento de trabalho
               </p>
             </div>
           </div>
@@ -158,43 +126,71 @@ export const VehicleRegistrationModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Model & Year */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-            <div className="sm:col-span-2 space-y-1">
-              <label className="block text-[11px] font-bold text-slate-400 uppercase">
+          {/* Seletor de Combustível Secundário (se for combustão) */}
+          {engineType !== 'eletrico' && (
+            <div className="space-y-1.5">
+              <label className="block text-[11px] font-semibold text-slate-400">
+                Combustível Principal Utilizado
+              </label>
+              <div className="grid grid-cols-4 gap-1.5 bg-[#050B1A] p-1 rounded-xl border border-white/10">
+                {[
+                  { id: 'flex', label: 'Flex' },
+                  { id: 'gasolina', label: 'Gasolina' },
+                  { id: 'etanol', label: 'Etanol' },
+                  { id: 'gnv', label: 'GNV' },
+                ].map((f) => (
+                  <button
+                    key={f.id}
+                    type="button"
+                    onClick={() => setFuelType(f.id as FuelType)}
+                    className={`py-1.5 px-2 rounded-lg text-xs font-bold transition-all cursor-pointer text-center ${
+                      fuelType === f.id
+                        ? 'bg-white/20 text-white shadow-sm'
+                        : 'text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* 2. Dados do Carro */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="block text-[11px] font-bold text-slate-300">
                 Modelo do Veículo
               </label>
               <input
                 type="text"
-                required
                 value={vehicleModel}
                 onChange={(e) => setVehicleModel(e.target.value)}
-                placeholder="Ex: Onix Plus 1.0, HB20, BYD Dolphin"
-                className="w-full bg-[#050B1A] border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-[#00D1B2]"
+                placeholder="Ex: Onix Plus 1.0, BYD Dolphin"
+                className="w-full bg-[#050B1A] border border-white/10 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-white focus:outline-none focus:border-[#00D1B2]"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="block text-[11px] font-bold text-slate-400 uppercase">
-                Ano
+              <label className="block text-[11px] font-bold text-slate-300">
+                Ano do Carro
               </label>
               <input
                 type="text"
                 value={vehicleYear}
                 onChange={(e) => setVehicleYear(e.target.value)}
-                placeholder="2023"
-                className="w-full bg-[#050B1A] border border-white/10 rounded-xl px-3 py-2 text-xs sm:text-sm text-white font-mono-num text-center focus:outline-none focus:border-[#00D1B2]"
+                placeholder="Ex: 2023"
+                className="w-full bg-[#050B1A] border border-white/10 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
               />
             </div>
           </div>
 
-          {/* 2. Situação / Aquisição do Carro */}
-          <div className="space-y-1.5 pt-1">
-            <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center justify-between">
-              <span>Situação do Carro</span>
-              <span className="text-[10px] text-slate-400">Define quais custos se aplicam</span>
+          {/* Situação do Carro */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-slate-300 uppercase tracking-wider">
+              Situação do Veículo
             </label>
-            <div className="grid grid-cols-3 gap-1.5 bg-[#050B1A] p-1 rounded-xl border border-white/10">
+            <div className="grid grid-cols-3 gap-2 bg-[#050B1A] p-1 rounded-xl border border-white/10">
               <button
                 type="button"
                 onClick={() => setOwnership('alugado')}
@@ -233,107 +229,30 @@ export const VehicleRegistrationModal: React.FC = () => {
             </div>
           </div>
 
-          {/* 3. Custos Gerais Mensais */}
-          <div className="bg-[#050B1A] border border-white/10 rounded-xl p-3.5 space-y-3">
-            <span className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-              <DollarSign className="w-3.5 h-3.5 text-[#00D1B2]" />
-              Custos Mensais Essenciais
-            </span>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {/* Seguro: valor mensal */}
-              <div className="space-y-1">
-                <label className="block text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
-                  <ShieldCheck className="w-3.5 h-3.5 text-cyan-400" />
-                  Seguro (Valor Mensal)
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">R$</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    step="10"
-                    value={insuranceMonthly || ''}
-                    onChange={(e) => setInsuranceMonthly(parseFloat(e.target.value) || 0)}
-                    placeholder="280.00"
-                    className="w-full bg-[#0E1629] border border-white/10 rounded-xl pl-8 pr-3 py-2 text-xs sm:text-sm font-bold text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
-                  />
-                </div>
-              </div>
-
-              {/* Aluguel do carro / Financiamento: valor mensal (se não for à vista) */}
-              {!isAVista ? (
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-bold text-slate-300 flex items-center gap-1.5 truncate">
-                    <Car className="w-3.5 h-3.5 text-purple-400" />
-                    {ownership === 'alugado' ? 'Aluguel do Carro (Mensal)' : 'Financiamento (Mensal)'}
-                  </label>
-                  <div className="relative">
-                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">R$</span>
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      step="10"
-                      value={vehicleMonthlyPayment || ''}
-                      onChange={(e) => setVehicleMonthlyPayment(parseFloat(e.target.value) || 0)}
-                      placeholder="1450.00"
-                      className="w-full bg-[#0E1629] border border-white/10 rounded-xl pl-8 pr-3 py-2 text-xs sm:text-sm font-bold text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
-                    />
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-1">
-                  <label className="block text-[11px] font-bold text-slate-400">
-                    Aluguel / Financiamento
-                  </label>
-                  <div className="w-full bg-[#0E1629]/50 border border-dashed border-white/10 rounded-xl px-3 py-2 text-xs text-[#00D1B2] font-semibold flex items-center gap-1.5">
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Carro Quitado (Sem parcela mensal)</span>
-                  </div>
-                </div>
-              )}
-
-              {/* Internet: valor mensal */}
-              <div className="space-y-1 sm:col-span-2">
-                <label className="block text-[11px] font-bold text-slate-300 flex items-center gap-1.5">
-                  <Wifi className="w-3.5 h-3.5 text-amber-400" />
-                  Internet / Celular (Valor Mensal)
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">R$</span>
-                  <input
-                    type="number"
-                    inputMode="numeric"
-                    step="5"
-                    value={internetMonthly || ''}
-                    onChange={(e) => setInternetMonthly(parseFloat(e.target.value) || 0)}
-                    placeholder="79.90"
-                    className="w-full bg-[#0E1629] border border-white/10 rounded-xl pl-8 pr-3 py-2 text-xs sm:text-sm font-bold text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
-                  />
-                </div>
-              </div>
+          {/* Tip Card explaining how to add bills with exact due dates */}
+          <div className="bg-[#050B1A] border border-cyan-500/25 rounded-xl p-3.5 space-y-2">
+            <div className="flex items-center gap-2 text-cyan-400">
+              <Calendar className="w-4 h-4 flex-shrink-0" />
+              <span className="text-xs font-bold uppercase tracking-wider">
+                Como cadastrar suas contas com a data correta
+              </span>
             </div>
-          </div>
-
-          {/* Sync Checkbox */}
-          <div className="pt-1">
-            <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={syncExpenses}
-                onChange={(e) => setSyncExpenses(e.target.checked)}
-                className="w-4 h-4 rounded bg-[#050B1A] border-white/20 text-[#00D1B2] focus:ring-0 focus:ring-offset-0 cursor-pointer"
-              />
-              <span>Sincronizar e criar automaticamente estas contas na lista de despesas mensais</span>
-            </label>
-          </div>
-
-          {/* Total summary */}
-          <div className="p-3 bg-[#050B1A] border border-white/10 rounded-xl flex items-center justify-between">
-            <span className="text-xs text-slate-400 font-medium">Custo Fixo Total do Veículo:</span>
-            <span className="text-base font-black text-[#00D1B2] font-mono-num">
-              {formatCurrency(totalCarMonthly)}/mês
-            </span>
+            <p className="text-xs text-slate-300 leading-relaxed">
+              Para você ter total controle do vencimento de cada conta (parcela do carro, seguro, plano de internet, IPVA, etc.), cadastre diretamente no <strong>Calendário</strong> (clicando no dia exato do pagamento) ou pelo botão <strong>+ Despesa</strong> no Início!
+            </p>
+            <div className="pt-1 flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsVehicleModalOpen(false);
+                  setIsAddExpenseModalOpen(true);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 font-bold text-xs flex items-center gap-1.5 cursor-pointer transition-all"
+              >
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>Adicionar Despesa Agora</span>
+              </button>
+            </div>
           </div>
 
           {/* Action Button */}
@@ -342,7 +261,7 @@ export const VehicleRegistrationModal: React.FC = () => {
             className="w-full py-3.5 px-4 rounded-xl bg-[#00D1B2] hover:bg-[#00c4a7] active:scale-[0.98] text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-[#00D1B2]/20 flex items-center justify-center gap-2 transition-all cursor-pointer mt-2"
           >
             <Check className="w-5 h-5 stroke-[3]" />
-            <span>Salvar Veículo & Custos</span>
+            <span>Salvar Dados do Veículo</span>
           </button>
         </form>
       </div>
