@@ -189,7 +189,8 @@ export function calculateFinancialEngine(
       ? 'vence amanhã'
       : `vence em ${crit.daysRemaining} dias`;
 
-    bottleneckExplanation = `O maior gargalo é ${criticalExpenseName} (${daysText}, R$ ${crit.totalAtMilestone.toFixed(2)}). Você precisa acumular R$ ${cumulativeSum.toFixed(2)} no total para cobrir todas as obrigações até lá.`;
+    const critCumulativeDue = milestoneExplanations[criticalMilestoneIndex]?.cumulativeDue || crit.totalAtMilestone;
+    bottleneckExplanation = `O maior gargalo é ${criticalExpenseName} (${daysText}, R$ ${crit.totalAtMilestone.toFixed(2)}). Você precisa acumular R$ ${critCumulativeDue.toFixed(2)} no total para cobrir todas as obrigações até lá (ritmo de R$ ${maxDailyPaceNeeded.toFixed(2)}/dia).`;
   }
 
   // 6. Base Daily Targets

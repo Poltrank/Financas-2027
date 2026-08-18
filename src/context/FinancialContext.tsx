@@ -226,25 +226,55 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           if (cloudData.expenses && Array.isArray(cloudData.expenses)) {
             setExpenses(cloudData.expenses);
             localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(cloudData.expenses));
+          } else {
+            setExpenses([]);
+            localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify([]));
           }
           if (cloudData.creditCards && Array.isArray(cloudData.creditCards)) {
             setCreditCards(cloudData.creditCards);
             localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify(cloudData.creditCards));
+          } else {
+            setCreditCards([]);
+            localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify([]));
           }
           if (cloudData.dailyEarnings && Array.isArray(cloudData.dailyEarnings)) {
             setDailyEarnings(cloudData.dailyEarnings);
             localStorage.setItem(STORAGE_KEYS.EARNINGS, JSON.stringify(cloudData.dailyEarnings));
+          } else {
+            setDailyEarnings([]);
+            localStorage.setItem(STORAGE_KEYS.EARNINGS, JSON.stringify([]));
           }
           setLastCloudSyncTime(new Date().toLocaleTimeString('pt-BR'));
         } else {
-          // New cloud user: upload current profile & template data
+          // New cloud user: initialize completely clean and zeroed out data
+          const newProfile: UserProfile = {
+            ...initialProfile,
+            id: userDocId,
+            phone: authUser.phone,
+            name: profile.name && profile.name !== 'Motorista' ? profile.name : 'Motorista',
+            nickname: profile.nickname || '',
+          };
+          const emptyExpenses: Expense[] = [];
+          const emptyCards: CreditCard[] = [];
+          const emptyEarnings: DailyEarning[] = [];
+
+          setProfile(newProfile);
+          setExpenses(emptyExpenses);
+          setCreditCards(emptyCards);
+          setDailyEarnings(emptyEarnings);
+
+          localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(newProfile));
+          localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(emptyExpenses));
+          localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify(emptyCards));
+          localStorage.setItem(STORAGE_KEYS.EARNINGS, JSON.stringify(emptyEarnings));
+
           const initialPayload = cleanForFirestore({
             userId: userDocId,
             phone: authUser.phone,
-            profile,
-            expenses,
-            creditCards,
-            dailyEarnings,
+            profile: newProfile,
+            expenses: emptyExpenses,
+            creditCards: emptyCards,
+            dailyEarnings: emptyEarnings,
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           });
@@ -359,6 +389,14 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     isInitialLoadDoneRef.current = false;
     localStorage.removeItem(STORAGE_KEYS.AUTH);
     sessionStorage.removeItem(STORAGE_KEYS.AUTH);
+    localStorage.removeItem(STORAGE_KEYS.EXPENSES);
+    localStorage.removeItem(STORAGE_KEYS.CARDS);
+    localStorage.removeItem(STORAGE_KEYS.EARNINGS);
+    localStorage.removeItem(STORAGE_KEYS.PROFILE);
+    setExpenses([]);
+    setCreditCards([]);
+    setDailyEarnings([]);
+    setProfile(initialProfile);
   };
 
   // Helper to save vehicle settings and optionally sync fixed expenses automatically
