@@ -21,6 +21,7 @@ export const CardsView: React.FC = () => {
     simulatedDate,
     setIsAddCardModalOpen,
     setEditingCard,
+    openEditCardModal,
     setPartialPaymentTarget,
   } = useFinancial();
 
@@ -171,10 +172,7 @@ export const CardsView: React.FC = () => {
                   </div>
 
                   <button
-                    onClick={() => {
-                      setEditingCard(card);
-                      setIsAddCardModalOpen(true);
-                    }}
+                    onClick={() => openEditCardModal(card)}
                     className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
                     title="Editar Cartão"
                   >

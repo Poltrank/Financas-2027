@@ -135,6 +135,8 @@ export const QuickAddEarningModal: React.FC = () => {
     setIsAddEarningModalOpen(false);
   };
 
+  const existingRecord = dailyEarnings.find((e) => e.date === date);
+
   if (!isAddEarningModalOpen) return null;
 
   return (
@@ -148,10 +150,12 @@ export const QuickAddEarningModal: React.FC = () => {
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold text-white tracking-tight">
-                Registrar Faturamento & Custos
+                {existingRecord ? 'Editar Faturamento & Custos' : 'Registrar Faturamento & Custos'}
               </h3>
               <p className="text-xs text-slate-400">
-                Lance os ganhos dos aplicativos e os custos do seu turno
+                {existingRecord
+                  ? `Atualizando lançamento do dia ${date.split('-').reverse().join('/')}`
+                  : 'Lance os ganhos dos aplicativos e os custos do seu turno'}
               </p>
             </div>
           </div>
@@ -395,7 +399,7 @@ export const QuickAddEarningModal: React.FC = () => {
               className="px-5 py-2 rounded-xl bg-[#00D1B2] hover:bg-[#00c4a7] text-slate-950 font-bold text-xs sm:text-sm shadow-md shadow-[#00D1B2]/20 transition-all cursor-pointer flex items-center gap-1.5"
             >
               <Check className="w-4 h-4 stroke-[3]" />
-              Salvar Faturamento
+              <span>{existingRecord ? 'Atualizar Faturamento' : 'Salvar Faturamento'}</span>
             </button>
           </div>
         </form>

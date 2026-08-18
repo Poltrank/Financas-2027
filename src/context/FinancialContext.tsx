@@ -63,6 +63,8 @@ interface FinancialContextType {
   expenseModalInitialDate: string | null;
   setExpenseModalInitialDate: (date: string | null) => void;
   openAddExpenseModalWithDate: (dateStr?: string) => void;
+  openEditExpenseModal: (exp: Expense) => void;
+  openEditCardModal: (card: CreditCard) => void;
   editingExpense: Expense | null;
   setEditingExpense: (exp: Expense | null) => void;
   
@@ -193,6 +195,17 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setEditingExpense(null);
     setExpenseModalInitialDate(dateStr || simulatedDate || getTodayString());
     setIsAddExpenseModalOpen(true);
+  };
+
+  const openEditExpenseModal = (exp: Expense) => {
+    setEditingExpense(exp);
+    setExpenseModalInitialDate(null);
+    setIsAddExpenseModalOpen(true);
+  };
+
+  const openEditCardModal = (card: CreditCard) => {
+    setEditingCard(card);
+    setIsAddCardModalOpen(true);
   };
 
   // Authentication persistence and methods
@@ -756,6 +769,8 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         expenseModalInitialDate,
         setExpenseModalInitialDate,
         openAddExpenseModalWithDate,
+        openEditExpenseModal,
+        openEditCardModal,
         editingExpense,
         setEditingExpense,
         isAddCardModalOpen,

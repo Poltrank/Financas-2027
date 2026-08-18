@@ -23,8 +23,9 @@ export const NextExpensesList: React.FC = () => {
     creditCards,
     simulatedDate,
     openAddExpenseModalWithDate,
+    openEditExpenseModal,
+    openEditCardModal,
     setIsAddCardModalOpen,
-    setEditingExpense,
     setEditingCard,
     setPartialPaymentTarget,
     deleteExpense,
@@ -162,7 +163,10 @@ export const NextExpensesList: React.FC = () => {
             <span>Despesa</span>
           </button>
           <button
-            onClick={() => setIsAddCardModalOpen(true)}
+            onClick={() => {
+              setEditingCard(null);
+              setIsAddCardModalOpen(true);
+            }}
             className="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-[#050B1A] hover:bg-slate-800 text-purple-300 border border-purple-500/30 transition-colors flex items-center gap-1 cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
@@ -305,17 +309,15 @@ export const NextExpensesList: React.FC = () => {
                     <button
                       onClick={() => {
                         if (item.type === 'card') {
-                          setEditingCard(item.rawItem as CreditCard);
-                          setIsAddCardModalOpen(true);
+                          openEditCardModal(item.rawItem as CreditCard);
                         } else {
-                          setEditingExpense(item.rawItem as Expense);
-                          openAddExpenseModalWithDate();
+                          openEditExpenseModal(item.rawItem as Expense);
                         }
                       }}
-                      className="px-2 py-1.5 rounded-lg bg-[#0E1629] hover:bg-slate-800 text-slate-300 text-xs border border-white/5 transition-colors cursor-pointer"
-                      title="Editar"
+                      className="px-2.5 py-1.5 rounded-lg bg-[#0E1629] hover:bg-slate-800 text-slate-300 text-xs border border-white/5 transition-colors cursor-pointer flex items-center gap-1"
+                      title="Editar dados desta conta ou alterar valor/vencimento"
                     >
-                      {item.isPaid ? 'Ver / Editar' : 'Editar'}
+                      <span>{item.isPaid ? 'Ver / Editar' : 'Editar'}</span>
                     </button>
 
                     <button

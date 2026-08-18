@@ -28,9 +28,8 @@ export const CalendarView: React.FC = () => {
     setSimulatedDate,
     setIsAddEarningModalOpen,
     openAddExpenseModalWithDate,
-    setEditingExpense,
-    setEditingCard,
-    setIsAddCardModalOpen,
+    openEditExpenseModal,
+    openEditCardModal,
     setPartialPaymentTarget,
     deleteExpense,
     deleteCreditCard,
@@ -322,12 +321,15 @@ export const CalendarView: React.FC = () => {
               </button>
 
               <button
-                onClick={() => setIsAddEarningModalOpen(true)}
+                onClick={() => {
+                  setSimulatedDate(selectedDateStr);
+                  setIsAddEarningModalOpen(true);
+                }}
                 className="px-2.5 py-1 rounded-lg bg-[#00D1B2]/20 hover:bg-[#00D1B2]/30 text-[#00D1B2] border border-[#00D1B2]/40 text-xs font-bold transition-colors cursor-pointer flex items-center gap-1"
                 title="Registrar faturamento neste dia"
               >
                 <Plus className="w-3.5 h-3.5" />
-                <span>Ganho</span>
+                <span>{selectedEarning ? 'Editar Ganho' : 'Ganho'}</span>
               </button>
             </div>
           </div>
@@ -375,12 +377,27 @@ export const CalendarView: React.FC = () => {
                     {formatCurrency(selectedEarning.netProfit)}
                   </span>
                 </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSimulatedDate(selectedDateStr);
+                    setIsAddEarningModalOpen(true);
+                  }}
+                  className="w-full mt-2 py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-[#00D1B2] text-xs font-bold transition-colors cursor-pointer flex items-center justify-center gap-1.5 border border-white/5"
+                >
+                  <Edit3 className="w-3.5 h-3.5" />
+                  <span>Editar Faturamento & Custos deste Dia</span>
+                </button>
               </div>
             ) : (
               <div className="flex items-center justify-between text-xs text-slate-400">
                 <span>Nenhum ganho registrado.</span>
                 <button
-                  onClick={() => setIsAddEarningModalOpen(true)}
+                  onClick={() => {
+                    setSimulatedDate(selectedDateStr);
+                    setIsAddEarningModalOpen(true);
+                  }}
                   className="text-xs text-[#00D1B2] font-semibold hover:underline cursor-pointer"
                 >
                   Registrar Ganho
@@ -465,18 +482,16 @@ export const CalendarView: React.FC = () => {
                       <button
                         onClick={() => {
                           if (ob.type === 'card') {
-                            setEditingCard(ob.rawItem as CreditCard);
-                            setIsAddCardModalOpen(true);
+                            openEditCardModal(ob.rawItem as CreditCard);
                           } else {
-                            setEditingExpense(ob.rawItem as Expense);
-                            openAddExpenseModalWithDate(selectedDateStr);
+                            openEditExpenseModal(ob.rawItem as Expense);
                           }
                         }}
                         className="px-2 py-1 rounded-lg bg-[#0E1629] hover:bg-slate-800 text-slate-300 border border-white/5 text-xs font-semibold shrink-0 cursor-pointer flex items-center gap-1"
                         title="Editar"
                       >
                         <Edit3 className="w-3 h-3" />
-                        <span>{ob.isPaid ? 'Ver' : 'Editar'}</span>
+                        <span>{ob.isPaid ? 'Ver / Editar' : 'Editar'}</span>
                       </button>
 
                       <button

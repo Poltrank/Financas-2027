@@ -22,8 +22,8 @@ export const ExpensesView: React.FC = () => {
   const {
     expenses,
     simulatedDate,
-    setIsAddExpenseModalOpen,
-    setEditingExpense,
+    openAddExpenseModalWithDate,
+    openEditExpenseModal,
     setPartialPaymentTarget,
     deleteExpense,
   } = useFinancial();
@@ -98,10 +98,7 @@ export const ExpensesView: React.FC = () => {
         </div>
 
         <button
-          onClick={() => {
-            setEditingExpense(null);
-            setIsAddExpenseModalOpen(true);
-          }}
+          onClick={() => openAddExpenseModalWithDate()}
           className="px-4 py-2.5 rounded-xl bg-[#FF3860] hover:bg-[#e03153] text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-[#FF3860]/20 flex items-center justify-center gap-2 cursor-pointer"
         >
           <Plus className="w-4 h-4 stroke-[3]" />
@@ -230,10 +227,7 @@ export const ExpensesView: React.FC = () => {
 
                   <div className="flex items-center gap-1">
                     <button
-                      onClick={() => {
-                        setEditingExpense(exp);
-                        setIsAddExpenseModalOpen(true);
-                      }}
+                      onClick={() => openEditExpenseModal(exp)}
                       className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
                       title="Editar"
                     >
