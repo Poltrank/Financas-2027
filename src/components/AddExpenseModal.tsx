@@ -93,6 +93,7 @@ export const AddExpenseModal: React.FC = () => {
     const parsedDay = parseInt(dueDay, 10) || 1;
     const parsedMonth = parseInt(dueMonth, 10) || 1;
     const parsedYear = parseInt(dueYear, 10) || new Date().getFullYear();
+    const expenseDateFormatted = `${parsedYear}-${String(parsedMonth).padStart(2, '0')}-${String(parsedDay).padStart(2, '0')}`;
 
     if (editingExpense) {
       updateExpense(editingExpense.id, {
@@ -105,7 +106,7 @@ export const AddExpenseModal: React.FC = () => {
         dueYear: frequency === 'unica' ? parsedYear : undefined,
         status: isPaidUpfront ? 'paga' : (editingExpense.paidAmount && editingExpense.paidAmount > 0 ? 'parcial' : 'pendente'),
         paidAmount: isPaidUpfront ? numAmount : (editingExpense.paidAmount || 0),
-        lastPaidDate: isPaidUpfront ? (editingExpense.lastPaidDate || simulatedDate) : editingExpense.lastPaidDate,
+        lastPaidDate: isPaidUpfront ? (frequency === 'unica' ? expenseDateFormatted : (editingExpense.lastPaidDate || simulatedDate)) : editingExpense.lastPaidDate,
         notes: notes.trim() || undefined,
       });
     } else {
@@ -120,7 +121,7 @@ export const AddExpenseModal: React.FC = () => {
         dueMonth: frequency === 'anual' || frequency === 'unica' ? parsedMonth : undefined,
         dueYear: frequency === 'unica' ? parsedYear : undefined,
         status: isPaidUpfront ? 'paga' : 'pendente',
-        lastPaidDate: isPaidUpfront ? simulatedDate : undefined,
+        lastPaidDate: isPaidUpfront ? (frequency === 'unica' ? expenseDateFormatted : simulatedDate) : undefined,
         notes: notes.trim() || undefined,
       });
     }

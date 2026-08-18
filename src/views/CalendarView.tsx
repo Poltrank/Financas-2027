@@ -92,7 +92,8 @@ export const CalendarView: React.FC = () => {
 
   // Map credit cards
   for (const card of creditCards) {
-    const d = Math.min(card.dueDay, totalDays);
+    const cardDueDay = Number(card.dueDay) || 1;
+    const d = Math.min(cardDueDay, totalDays);
     const list = obligationsByDay.get(d) || [];
     const isPaid = (card.paidAmount || 0) >= card.currentInvoice || card.status === 'paga';
     list.push({
@@ -111,16 +112,20 @@ export const CalendarView: React.FC = () => {
   // Map expenses
   for (const exp of expenses) {
     let matchesMonth = false;
+    const expDueMonth = Number(exp.dueMonth) || 1;
+    const expDueYear = Number(exp.dueYear) || selectedYear;
+    const expDueDay = Number(exp.dueDay) || 1;
+
     if (exp.frequency === 'mensal') {
       matchesMonth = true;
     } else if (exp.frequency === 'anual') {
-      matchesMonth = (exp.dueMonth || 1) === selectedMonth;
+      matchesMonth = expDueMonth === selectedMonth;
     } else if (exp.frequency === 'unica') {
-      matchesMonth = (exp.dueMonth || 1) === selectedMonth && (exp.dueYear || selectedYear) === selectedYear;
+      matchesMonth = expDueMonth === selectedMonth && expDueYear === selectedYear;
     }
 
     if (matchesMonth) {
-      const d = Math.min(exp.dueDay, totalDays);
+      const d = Math.min(expDueDay, totalDays);
       const list = obligationsByDay.get(d) || [];
       const isPaid = (exp.paidAmount || 0) >= exp.amount || exp.status === 'paga';
       list.push({

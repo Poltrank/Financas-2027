@@ -102,7 +102,7 @@ export const NextExpensesList: React.FC = () => {
       originalId: exp.id,
       type: 'expense',
       name: exp.name,
-      categoryLabel: exp.frequency === 'anual' ? 'Despesa Anual' : exp.category,
+      categoryLabel: exp.frequency === 'anual' ? 'Despesa Anual' : exp.frequency === 'unica' ? 'Despesa Única' : exp.category,
       totalAmount: exp.amount,
       paidAmount: paid,
       remainingAmount: remaining,

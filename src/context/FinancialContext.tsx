@@ -100,6 +100,26 @@ const getSanitizedUserDocId = (phone?: string): string => {
   return clean ? `user_${clean}` : 'driver_default';
 };
 
+// Helper to recursively strip `undefined` values and ensure Firestore safe serialization
+export function cleanForFirestore<T>(data: T): T {
+  if (data === null || data === undefined) {
+    return data;
+  }
+  if (Array.isArray(data)) {
+    return data.map((item) => cleanForFirestore(item)) as unknown as T;
+  }
+  if (typeof data === 'object') {
+    const cleaned: Record<string, any> = {};
+    for (const [key, value] of Object.entries(data)) {
+      if (value !== undefined) {
+        cleaned[key] = cleanForFirestore(value);
+      }
+    }
+    return cleaned as T;
+  }
+  return data;
+}
+
 export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Authentication State (phone login, any password)
   const [authUser, setAuthUser] = useState<AuthUser | null>(() => {
@@ -218,7 +238,7 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           setLastCloudSyncTime(new Date().toLocaleTimeString('pt-BR'));
         } else {
           // New cloud user: upload current profile & template data
-          await setDoc(docRef, {
+          const initialPayload = cleanForFirestore({
             userId: userDocId,
             phone: authUser.phone,
             profile,
@@ -228,6 +248,7 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             createdAt: new Date().toISOString(),
             updatedAt: new Date().toISOString(),
           });
+          await setDoc(docRef, initialPayload);
           setLastCloudSyncTime(new Date().toLocaleTimeString('pt-BR'));
         }
 
@@ -236,13 +257,28 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
         // Subscribe to real-time changes
         unsubscribeSnapshot = onSnapshot(docRef, (snapshot) => {
+          if (snapshot.metadata.hasPendingWrites) {
+            return; // Ignore local speculative writes
+          }
           if (isWritingToCloudRef.current) return;
           if (snapshot.exists()) {
             const data = snapshot.data();
-            if (data.profile) setProfile(data.profile);
-            if (data.expenses && Array.isArray(data.expenses)) setExpenses(data.expenses);
-            if (data.creditCards && Array.isArray(data.creditCards)) setCreditCards(data.creditCards);
-            if (data.dailyEarnings && Array.isArray(data.dailyEarnings)) setDailyEarnings(data.dailyEarnings);
+            if (data.profile) {
+              setProfile(data.profile);
+              localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(data.profile));
+            }
+            if (data.expenses && Array.isArray(data.expenses)) {
+              setExpenses(data.expenses);
+              localStorage.setItem(STORAGE_KEYS.EXPENSES, JSON.stringify(data.expenses));
+            }
+            if (data.creditCards && Array.isArray(data.creditCards)) {
+              setCreditCards(data.creditCards);
+              localStorage.setItem(STORAGE_KEYS.CARDS, JSON.stringify(data.creditCards));
+            }
+            if (data.dailyEarnings && Array.isArray(data.dailyEarnings)) {
+              setDailyEarnings(data.dailyEarnings);
+              localStorage.setItem(STORAGE_KEYS.EARNINGS, JSON.stringify(data.dailyEarnings));
+            }
             setLastCloudSyncTime(new Date().toLocaleTimeString('pt-BR'));
           }
         });
@@ -269,19 +305,16 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         isWritingToCloudRef.current = true;
         setIsCloudSyncing(true);
         const docRef = doc(db, 'users', userDocId);
-        await setDoc(
-          docRef,
-          {
-            userId: userDocId,
-            phone: authUser.phone,
-            profile,
-            expenses,
-            creditCards,
-            dailyEarnings,
-            updatedAt: new Date().toISOString(),
-          },
-          { merge: true }
-        );
+        const payload = cleanForFirestore({
+          userId: userDocId,
+          phone: authUser.phone,
+          profile,
+          expenses,
+          creditCards,
+          dailyEarnings,
+          updatedAt: new Date().toISOString(),
+        });
+        await setDoc(docRef, payload, { merge: true });
         setLastCloudSyncTime(new Date().toLocaleTimeString('pt-BR'));
         setIsCloudConnected(true);
       } catch (err) {

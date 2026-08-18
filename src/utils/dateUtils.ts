@@ -57,14 +57,18 @@ export function getNextDueDate(
   const [currY, currM, currD] = currentDateStr.split('-').map(Number);
   const currDateObj = new Date(currY, currM - 1, currD, 12, 0, 0);
 
+  const parsedDueDay = Number(dueDay) || 1;
+  const parsedDueMonth = Number(dueMonth) || currM;
+  const parsedDueYear = Number(dueYear) || currY;
+
   let targetYear = currY;
   let targetMonth = currM; // 1-12
 
   if (frequency === 'unica') {
-    targetYear = dueYear || currY;
-    targetMonth = dueMonth || currM;
+    targetYear = parsedDueYear;
+    targetMonth = parsedDueMonth;
     const maxDays = getDaysInMonth(targetYear, targetMonth - 1);
-    const clampedDay = Math.min(Math.max(1, dueDay), maxDays);
+    const clampedDay = Math.min(Math.max(1, parsedDueDay), maxDays);
     const targetDateObj = new Date(targetYear, targetMonth - 1, clampedDay, 12, 0, 0);
     const diffTime = targetDateObj.getTime() - currDateObj.getTime();
     const daysRemaining = Math.round(diffTime / (1000 * 60 * 60 * 24));
@@ -74,10 +78,10 @@ export function getNextDueDate(
   }
 
   if (frequency === 'anual') {
-    targetMonth = dueMonth || 1;
+    targetMonth = parsedDueMonth;
     // Check if this year's date has passed
     const maxDaysThisYear = getDaysInMonth(currY, targetMonth - 1);
-    const clampedDayThisYear = Math.min(Math.max(1, dueDay), maxDaysThisYear);
+    const clampedDayThisYear = Math.min(Math.max(1, parsedDueDay), maxDaysThisYear);
     const thisYearDateObj = new Date(currY, targetMonth - 1, clampedDayThisYear, 12, 0, 0);
 
     if (thisYearDateObj.getTime() >= currDateObj.getTime()) {
@@ -87,7 +91,7 @@ export function getNextDueDate(
     }
 
     const maxDays = getDaysInMonth(targetYear, targetMonth - 1);
-    const clampedDay = Math.min(Math.max(1, dueDay), maxDays);
+    const clampedDay = Math.min(Math.max(1, parsedDueDay), maxDays);
     const targetDateObj = new Date(targetYear, targetMonth - 1, clampedDay, 12, 0, 0);
     const diffTime = targetDateObj.getTime() - currDateObj.getTime();
     const daysRemaining = Math.round(diffTime / (1000 * 60 * 60 * 24));
@@ -98,7 +102,7 @@ export function getNextDueDate(
 
   // Monthly ('mensal')
   const maxDaysThisMonth = getDaysInMonth(currY, currM - 1);
-  const clampedDayThisMonth = Math.min(Math.max(1, dueDay), maxDaysThisMonth);
+  const clampedDayThisMonth = Math.min(Math.max(1, parsedDueDay), maxDaysThisMonth);
   const thisMonthDateObj = new Date(currY, currM - 1, clampedDayThisMonth, 12, 0, 0);
 
   if (thisMonthDateObj.getTime() >= currDateObj.getTime()) {
@@ -116,7 +120,7 @@ export function getNextDueDate(
   }
 
   const maxDays = getDaysInMonth(targetYear, targetMonth - 1);
-  const clampedDay = Math.min(Math.max(1, dueDay), maxDays);
+  const clampedDay = Math.min(Math.max(1, parsedDueDay), maxDays);
   const targetDateObj = new Date(targetYear, targetMonth - 1, clampedDay, 12, 0, 0);
   const diffTime = targetDateObj.getTime() - currDateObj.getTime();
   const daysRemaining = Math.round(diffTime / (1000 * 60 * 60 * 24));

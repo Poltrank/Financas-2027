@@ -28,7 +28,7 @@ export const ExpensesView: React.FC = () => {
     deleteExpense,
   } = useFinancial();
 
-  const [activeFilter, setActiveFilter] = useState<'all' | 'pending' | 'paid' | 'monthly' | 'annual' | 'vehicle'>('all');
+  const [activeFilter, setActiveFilter] = useState<'all' | 'pending' | 'paid' | 'monthly' | 'annual' | 'unica' | 'vehicle'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
 
@@ -50,6 +50,8 @@ export const ExpensesView: React.FC = () => {
         return exp.frequency === 'mensal';
       case 'annual':
         return exp.frequency === 'anual';
+      case 'unica':
+        return exp.frequency === 'unica';
       case 'vehicle':
         return vehicleCategories.includes(exp.category);
       case 'all':
@@ -144,6 +146,7 @@ export const ExpensesView: React.FC = () => {
             { id: 'pending', label: 'Pendentes' },
             { id: 'monthly', label: 'Mensais' },
             { id: 'annual', label: 'Anuais' },
+            { id: 'unica', label: 'Eventuais / Únicas ⚡' },
             { id: 'vehicle', label: 'Veículo 🚗' },
             { id: 'paid', label: 'Pagas' },
           ].map((tab) => (
@@ -220,7 +223,7 @@ export const ExpensesView: React.FC = () => {
                       </span>
                       <span>•</span>
                       <span>
-                        Vencimento: <strong className="text-slate-300">{formattedDate}</strong> ({exp.frequency})
+                        Vencimento: <strong className="text-slate-300">{formattedDate}</strong> ({exp.frequency === 'unica' ? 'Única' : exp.frequency === 'anual' ? 'Anual' : 'Mensal'})
                       </span>
                     </div>
                   </div>
