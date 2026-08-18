@@ -126,7 +126,9 @@ export function calculateFinancialEngine(
   let criticalMilestoneIndex = -1;
 
   const milestoneExplanations: MilestoneExplanation[] = [];
-  const reserveAvailable = profile.initialReserveBalance || 0;
+  const reserveAvailable = profile.useBankBalanceInGoals !== false
+    ? Math.max(0, profile.currentBankBalance !== undefined && profile.currentBankBalance !== null ? profile.currentBankBalance : (profile.initialReserveBalance || 0))
+    : 0;
 
   for (let i = 0; i < sortedMilestones.length; i++) {
     const ms = sortedMilestones[i];

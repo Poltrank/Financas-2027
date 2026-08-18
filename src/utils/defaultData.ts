@@ -22,6 +22,8 @@ export const initialProfile: UserProfile = {
   oilChangeEstimated: 0,
   allowRanking: false,
   initialReserveBalance: 0,
+  currentBankBalance: 0,
+  useBankBalanceInGoals: true,
   reserveFundBalance: 0,
 };
 

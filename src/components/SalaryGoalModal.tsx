@@ -9,7 +9,9 @@ import {
   DollarSign, 
   Calendar, 
   TrendingUp,
-  ArrowRight
+  ArrowRight,
+  Landmark,
+  HelpCircle
 } from 'lucide-react';
 import { formatCurrency } from '../utils/dateUtils';
 import { GoalType } from '../types';
@@ -34,6 +36,8 @@ export const SalaryGoalModal: React.FC = () => {
   const [workDaysMonth, setWorkDaysMonth] = useState<number>(
     profile.workDaysPerMonth || Math.round((profile.workDaysPerWeek / 7) * 30) || 25
   );
+  const [bankBalance, setBankBalance] = useState<number>(profile.currentBankBalance || 0);
+  const [useBankBalance, setUseBankBalance] = useState<boolean>(profile.useBankBalanceInGoals !== false);
 
   // Sync state whenever modal opens or profile updates
   useEffect(() => {
@@ -48,6 +52,8 @@ export const SalaryGoalModal: React.FC = () => {
       setWorkDaysMonth(
         profile.workDaysPerMonth || Math.round((profile.workDaysPerWeek / 7) * 30) || 25
       );
+      setBankBalance(profile.currentBankBalance || 0);
+      setUseBankBalance(profile.useBankBalanceInGoals !== false);
     }
   }, [isSalaryGoalModalOpen, profile]);
 
@@ -97,6 +103,8 @@ export const SalaryGoalModal: React.FC = () => {
       monthlyGoalGross: Math.round(newGross),
       workDaysPerMonth: validDays,
       workDaysPerWeek: Math.min(7, Math.max(1, Math.round((validDays / 30) * 7))),
+      currentBankBalance: Math.max(0, Number(bankBalance) || 0),
+      useBankBalanceInGoals: useBankBalance,
     });
 
     setIsSalaryGoalModalOpen(false);
@@ -224,6 +232,46 @@ export const SalaryGoalModal: React.FC = () => {
                 />
               </div>
             </div>
+          </div>
+
+          {/* Saldo em Conta Bancária (Opcional & 100% Manual) */}
+          <div className="bg-[#050B1A] border border-white/10 rounded-xl p-3.5 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
+                <Landmark className="w-3.5 h-3.5 text-emerald-400" />
+                Saldo em Conta Bancária (Opcional)
+              </span>
+              <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                100% Manual
+              </span>
+            </div>
+
+            <div className="relative">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-emerald-400 font-extrabold text-xs">
+                R$
+              </span>
+              <input
+                type="number"
+                min="0"
+                step="10"
+                value={bankBalance === 0 ? '' : bankBalance}
+                onChange={(e) => setBankBalance(Math.max(0, parseFloat(e.target.value) || 0))}
+                placeholder="0,00"
+                className="w-full bg-[#0E1629] border border-white/10 rounded-xl pl-8 pr-3 py-2 text-sm font-extrabold text-white font-mono-num focus:outline-none focus:border-emerald-400"
+              />
+            </div>
+
+            <label className="flex items-center gap-2 cursor-pointer pt-0.5">
+              <input
+                type="checkbox"
+                checked={useBankBalance}
+                onChange={(e) => setUseBankBalance(e.target.checked)}
+                className="w-3.5 h-3.5 rounded border-white/20 bg-slate-800 text-emerald-400 focus:ring-0 cursor-pointer accent-emerald-400"
+              />
+              <span className="text-[11px] text-slate-300">
+                Usar saldo para aliviar o gargalo das próximas contas
+              </span>
+            </label>
           </div>
 
           {/* CÁLCULO DE META Box */}

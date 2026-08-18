@@ -66,6 +66,8 @@ export interface UserProfile {
 
   allowRanking: boolean;
   initialReserveBalance: number; // Saldo já guardado / reservado
+  currentBankBalance?: number; // Saldo bancário disponível / dinheiro em conta (100% manual)
+  useBankBalanceInGoals?: boolean; // Se true, o saldo ajuda a amortizar as metas imediatas
   reserveFundBalance?: number;
   privacyPublicRanking?: boolean;
 }
