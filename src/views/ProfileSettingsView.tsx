@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import confetti from 'canvas-confetti';
 import { useFinancial } from '../context/FinancialContext';
 import { 
   User, 
@@ -242,8 +244,18 @@ export const ProfileSettingsView: React.FC = () => {
 
     saveVehicleAndSyncExpenses(vehicleData, syncWithExpenses);
 
+    try {
+      confetti({
+        particleCount: 50,
+        spread: 60,
+        origin: { y: 0.85 },
+      });
+    } catch {
+      // ignore
+    }
+
     setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 3000);
+    setTimeout(() => setSavedSuccess(false), 3500);
   };
 
   return (
@@ -833,17 +845,68 @@ export const ProfileSettingsView: React.FC = () => {
           </div>
         </div>
 
-        {/* Submit */}
-        <div className="flex justify-end gap-3">
-          <button
+        {/* Submit with Animation */}
+        <div className="flex justify-end gap-3 pt-2">
+          <motion.button
             type="submit"
-            className="px-6 py-3 rounded-xl bg-[#00D1B2] hover:bg-[#00c4a7] text-slate-950 font-bold text-sm shadow-lg shadow-[#00D1B2]/20 transition-all cursor-pointer flex items-center gap-2"
+            whileTap={{ scale: 0.96 }}
+            className={`px-7 py-3.5 rounded-xl font-bold text-sm shadow-xl transition-all cursor-pointer flex items-center justify-center gap-2.5 ${
+              savedSuccess
+                ? 'bg-emerald-400 text-slate-950 shadow-emerald-500/40 ring-2 ring-emerald-300'
+                : 'bg-[#00D1B2] hover:bg-[#00c4a7] text-slate-950 shadow-[#00D1B2]/25 hover:shadow-[#00D1B2]/40 active:scale-[0.98]'
+            }`}
           >
-            <Check className="w-4 h-4 stroke-[3]" />
-            <span>Salvar Todas as Configurações</span>
-          </button>
+            {savedSuccess ? (
+              <motion.div
+                initial={{ scale: 0, rotate: -45 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 15 }}
+                className="flex items-center gap-2"
+              >
+                <CheckCircle2 className="w-5 h-5 text-slate-950 stroke-[2.5]" />
+                <span className="font-extrabold text-slate-950 tracking-wide">✓ Configurações Salvas com Sucesso!</span>
+              </motion.div>
+            ) : (
+              <>
+                <Check className="w-4 h-4 stroke-[3]" />
+                <span>Salvar Todas as Configurações</span>
+              </>
+            )}
+          </motion.button>
         </div>
       </form>
+
+      {/* Floating Save Toast Banner */}
+      <AnimatePresence>
+        {savedSuccess && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 30, scale: 0.95 }}
+            transition={{ type: 'spring', stiffness: 350, damping: 25 }}
+            className="fixed bottom-20 right-4 sm:right-8 z-50 max-w-md w-[calc(100%-2rem)] bg-[#0B1528] border-2 border-emerald-400/80 rounded-2xl p-4 shadow-2xl shadow-emerald-950/60 backdrop-blur-xl flex items-start gap-3.5"
+          >
+            <div className="p-2 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-400/40 flex-shrink-0 animate-pulse">
+              <CheckCircle2 className="w-6 h-6 stroke-[2.5]" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h4 className="text-sm font-bold text-white flex items-center gap-1.5">
+                Configurações Salvas com Sucesso!
+                <Sparkles className="w-3.5 h-3.5 text-emerald-400" />
+              </h4>
+              <p className="text-xs text-slate-300 mt-0.5 leading-relaxed">
+                Suas preferências de veículo, metas e despesas foram atualizadas e sincronizadas na nuvem.
+              </p>
+            </div>
+            <button
+              onClick={() => setSavedSuccess(false)}
+              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Confirmation Modal */}
       {confirmModal.isOpen && (
