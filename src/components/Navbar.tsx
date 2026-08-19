@@ -16,7 +16,7 @@ import {
   Cloud,
   RefreshCw
 } from 'lucide-react';
-import { formatCurrency, formatDateBR, getTodayString } from '../utils/dateUtils';
+import { formatCurrency, formatDateBR, formatShortDateBR, getTodayString } from '../utils/dateUtils';
 
 export const Navbar: React.FC = () => {
   const { 
@@ -144,28 +144,17 @@ export const Navbar: React.FC = () => {
 
         {/* Action Controls & Health Status */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 flex-shrink-0">
-          {/* Simulated Date Picker / Today Switcher */}
-          <div className="flex items-center bg-[#050B1A]/90 border border-white/5 rounded-lg px-1.5 sm:px-2 py-1 gap-1 text-xs text-slate-300">
-            <CalendarIcon className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-            <input
-              type="date"
-              value={simulatedDate}
-              onChange={(e) => {
-                if (e.target.value) setSimulatedDate(e.target.value);
-              }}
-              className="bg-transparent text-[11px] sm:text-xs text-slate-200 focus:outline-none cursor-pointer max-w-[100px] sm:max-w-none"
-              title="Alterar data de simulação"
-            />
-            {simulatedDate !== getTodayString() && (
-              <button
-                onClick={() => setSimulatedDate(getTodayString())}
-                className="text-[10px] text-[#00D1B2] hover:underline font-semibold pl-1 border-l border-white/10 cursor-pointer"
-                title="Voltar para Hoje"
-              >
-                Hoje
-              </button>
-            )}
-          </div>
+          {/* Today Real Date Badge */}
+          <button
+            onClick={() => setActiveTab('calendar')}
+            className="flex items-center bg-[#050B1A]/90 hover:bg-slate-800/90 border border-white/5 rounded-lg px-2.5 py-1.5 gap-1.5 text-xs text-slate-300 transition-colors cursor-pointer"
+            title="Hoje no sistema (Clique para abrir o Calendário completo)"
+          >
+            <CalendarIcon className="w-3.5 h-3.5 text-[#00D1B2] flex-shrink-0" />
+            <span className="text-[11px] sm:text-xs font-semibold text-slate-200">
+              Hoje: {formatShortDateBR(getTodayString())}
+            </span>
+          </button>
 
           {/* Health Status Pill */}
           <div className={`hidden sm:flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full border ${healthBadge.bg}`}>

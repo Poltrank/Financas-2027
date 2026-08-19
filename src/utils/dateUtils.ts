@@ -29,6 +29,17 @@ export function formatShortDateBR(dateStr: string): string {
   return `${day} ${months[mIndex] || month}`;
 }
 
+export function formatFullDateBR(dateStr: string): string {
+  if (!dateStr) return '';
+  const [year, month, day] = dateStr.split('-');
+  const months = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+  ];
+  const mIndex = parseInt(month, 10) - 1;
+  return `${parseInt(day, 10)} de ${months[mIndex] || month} de ${year}`;
+}
+
 export function formatCurrency(value: number): string {
   if (isNaN(value) || value === null || value === undefined) return 'R$ 0,00';
   return new Intl.NumberFormat('pt-BR', {

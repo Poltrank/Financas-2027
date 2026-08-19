@@ -45,7 +45,7 @@ export const DashboardView: React.FC = () => {
             <span className="text-xs font-bold text-[#00D1B2] uppercase tracking-wider">+ Faturamento</span>
             <PlusCircle className="w-4 h-4 text-[#00D1B2] group-hover:scale-110 transition-transform" />
           </div>
-          <p className="text-[11px] text-slate-400 mt-1">Lançar Uber, 99, iFood</p>
+          <p className="text-[11px] text-slate-400 mt-1">Lançar Uber, 99, inDrive</p>
         </button>
 
         <button

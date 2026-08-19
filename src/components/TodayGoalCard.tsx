@@ -21,44 +21,45 @@ import {
   Clock,
   Compass
 } from 'lucide-react';
-import { formatCurrency, formatShortDateBR } from '../utils/dateUtils';
+import { formatCurrency, formatShortDateBR, formatFullDateBR, getTodayString } from '../utils/dateUtils';
 import { calculateFinancialEngine } from '../utils/financialEngine';
 
 export const TodayGoalCard: React.FC = () => {
   const { 
-    calculation, 
     setIsCalculationModalOpen, 
     setIsAddEarningModalOpen,
     setIsSalaryGoalModalOpen,
+    addOrUpdateDailyEarning,
     profile,
     dailyEarnings,
     expenses,
-    creditCards,
-    simulatedDate
+    creditCards
   } = useFinancial();
 
   const [selectedTier, setSelectedTier] = useState<'recommended' | 'minimum' | 'ideal' | 'extra'>('recommended');
   const [viewMode, setViewMode] = useState<'tomorrow' | 'summary'>('tomorrow');
 
-  // Check if current simulated date (e.g. 18 de agosto) is already logged/finished
-  const todayEarning = dailyEarnings.find((e) => e.date === simulatedDate);
-  const isTodayFinished = !!todayEarning && (
-    todayEarning.isDayFinished === true ||
-    (todayEarning.totalGross || 0) > 0 ||
-    (todayEarning.hoursWorked || 0) > 0 ||
-    (todayEarning.fuelCost || 0) > 0 ||
-    (todayEarning.otherCosts || 0) > 0
-  );
+  // Main screen ALWAYS uses the real current day
+  const todayDateStr = getTodayString();
+  const todayEarning = dailyEarnings.find((e) => e.date === todayDateStr);
+  const isTodayFinished = !!todayEarning && todayEarning.isDayFinished === true;
 
   // Compute next day (tomorrow) date string
   const tomorrowDateStr = useMemo(() => {
-    const [y, m, d] = simulatedDate.split('-').map(Number);
+    const [y, m, d] = todayDateStr.split('-').map(Number);
     const nextDate = new Date(y, m - 1, d + 1, 12, 0, 0);
     const nextY = nextDate.getFullYear();
     const nextM = String(nextDate.getMonth() + 1).padStart(2, '0');
     const nextD = String(nextDate.getDate()).padStart(2, '0');
     return `${nextY}-${nextM}-${nextD}`;
-  }, [simulatedDate]);
+  }, [todayDateStr]);
+
+  // Today financial engine projection
+  const todayCalculation = useMemo(() => {
+    return calculateFinancialEngine(profile, expenses, creditCards, dailyEarnings, {
+      currentDateStr: todayDateStr,
+    });
+  }, [profile, expenses, creditCards, dailyEarnings, todayDateStr]);
 
   // Compute next day financial engine projection
   const tomorrowCalculation = useMemo(() => {
@@ -67,15 +68,24 @@ export const TodayGoalCard: React.FC = () => {
     });
   }, [profile, expenses, creditCards, dailyEarnings, tomorrowDateStr]);
 
-  // Default to tomorrow view if today is finished
+  // Default to tomorrow view only if today is explicitly marked as finished
   useEffect(() => {
     if (isTodayFinished) {
       setViewMode('tomorrow');
     }
-  }, [isTodayFinished, simulatedDate]);
+  }, [isTodayFinished, todayDateStr]);
+
+  const handleReopenToday = () => {
+    if (todayEarning) {
+      addOrUpdateDailyEarning({
+        ...todayEarning,
+        isDayFinished: false,
+      });
+    }
+  };
 
   const getTierGoal = (isTomorrow = false) => {
-    const calc = isTomorrow ? tomorrowCalculation : calculation;
+    const calc = isTomorrow ? tomorrowCalculation : todayCalculation;
     switch (selectedTier) {
       case 'minimum':
         return {
@@ -119,7 +129,7 @@ export const TodayGoalCard: React.FC = () => {
   };
 
   const activeGoal = getTierGoal(isTodayFinished && viewMode === 'tomorrow');
-  const currentGross = calculation.earnedTodayGross;
+  const currentGross = todayCalculation.earnedTodayGross;
   const remaining = Math.max(0, activeGoal.amount - currentGross);
   const progressPercent = activeGoal.amount > 0 
     ? Math.min(100, Math.round((currentGross / activeGoal.amount) * 100))
@@ -151,11 +161,11 @@ export const TodayGoalCard: React.FC = () => {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider flex items-center gap-1">
-                  <Moon className="w-3.5 h-3.5" /> Turno de Hoje ({formatShortDateBR(simulatedDate)}) Concluído
+                  <Moon className="w-3.5 h-3.5" /> Turno de Hoje ({formatShortDateBR(todayDateStr)}) Encerrado
                 </span>
               </div>
               <h2 className="text-sm sm:text-base font-extrabold text-white tracking-tight">
-                {viewMode === 'tomorrow' ? `🎯 Metas para o Próximo Dia (${formatShortDateBR(tomorrowDateStr)})` : '📊 Resumo do Turno de Hoje'}
+                {viewMode === 'tomorrow' ? `🎯 Metas para Amanhã (${formatFullDateBR(tomorrowDateStr)})` : `📊 Resumo de Hoje (${formatFullDateBR(todayDateStr)})`}
               </h2>
             </div>
           </div>
@@ -305,18 +315,27 @@ export const TodayGoalCard: React.FC = () => {
 
               <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 flex-wrap">
                 <button
+                  onClick={handleReopenToday}
+                  className="flex-1 sm:flex-initial text-xs font-bold px-3 py-2 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                  title="Reabrir o turno de hoje para continuar trabalhando e lançando valores"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Continuar Trabalhando Hoje</span>
+                </button>
+
+                <button
                   onClick={() => setIsAddEarningModalOpen(true)}
                   className="flex-1 sm:flex-initial text-xs font-bold px-3 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Edit3 className="w-3.5 h-3.5" />
-                  <span>Editar Turno de Hoje</span>
+                  <span>Editar Lançamento de Hoje</span>
                 </button>
 
                 <button
                   onClick={() => setIsCalculationModalOpen(true)}
                   className="flex-1 sm:flex-initial text-xs font-semibold px-3 py-2 rounded-lg bg-[#0E1629] hover:bg-slate-800 text-slate-200 hover:text-white border border-white/5 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                 >
-                  <span>Ver Detalhes do Cálculo</span>
+                  <span>Ver Cálculo</span>
                   <ArrowRight className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -435,12 +454,12 @@ export const TodayGoalCard: React.FC = () => {
             <span className="inline-flex items-center justify-center p-1 rounded-md bg-[#00D1B2]/15 text-[#00D1B2]">
               <Sparkles className="w-3.5 h-3.5" />
             </span>
-            <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300">
-              Planejamento Diário Inteligente ({formatShortDateBR(simulatedDate)})
+            <h2 className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-200">
+              Meta de Hoje • {formatFullDateBR(todayDateStr)}
             </h2>
           </div>
           <p className="text-[12px] text-slate-400 mt-0.5">
-            Calculado com base na data real de cada fatura e conta.
+            Calculado com base nas faturas reais e seu objetivo mensal de lucro.
           </p>
         </div>
 
@@ -558,14 +577,14 @@ export const TodayGoalCard: React.FC = () => {
             <div className="bg-[#0E1629] rounded-lg p-2 border border-white/5 text-center">
               <span className="text-[10px] text-slate-400 block uppercase font-medium">Lucro Líq.</span>
               <span className="text-xs sm:text-sm font-bold text-cyan-300 font-mono-num">
-                {formatCurrency(calculation.earnedTodayNet)}
+                {formatCurrency(todayCalculation.earnedTodayNet)}
               </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Human Explanation Quote Banner */}
+      {/* Human Explanation Quote Banner & Action Buttons */}
       <div className="mt-1 bg-[#050B1A]/80 border border-white/5 rounded-xl p-3 sm:p-3.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-start gap-2.5">
           <div className="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 shrink-0 mt-0.5">
@@ -573,12 +592,22 @@ export const TodayGoalCard: React.FC = () => {
           </div>
           <div>
             <p className="text-xs text-slate-300 leading-relaxed font-medium">
-              {calculation.bottleneckExplanation}
+              {todayCalculation.bottleneckExplanation}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 flex-wrap">
+          <button
+            id="btn-quick-end-day"
+            onClick={() => setIsAddEarningModalOpen(true)}
+            className="flex-1 sm:flex-initial text-xs font-bold px-3 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 transition-colors flex items-center justify-center gap-1.5 cursor-pointer shadow-sm shadow-emerald-950/40"
+            title="Lançar ganhos de hoje e encerrar o dia para ver metas de amanhã"
+          >
+            <Moon className="w-3.5 h-3.5 text-emerald-400" />
+            <span>Encerrar Dia</span>
+          </button>
+
           <button
             id="btn-adjust-goal"
             onClick={() => setIsSalaryGoalModalOpen(true)}
