@@ -141,9 +141,6 @@ export const TodayGoalCard: React.FC = () => {
   // --------------------------------------------------------------------------
   if (isTodayFinished) {
     const tomorrowGoal = getTierGoal(true);
-    const estimatedDailyFuel = profile.fuelDailyEstimate !== undefined && profile.fuelDailyEstimate !== null
-      ? profile.fuelDailyEstimate
-      : 70;
     const estPacePerHour = Math.round(tomorrowGoal.amount / 8);
 
     return (
@@ -257,7 +254,7 @@ export const TodayGoalCard: React.FC = () => {
                 </p>
               </div>
 
-              {/* Tomorrow Prep Cards (Fuel, Next Bill, Pace) */}
+              {/* Tomorrow Prep Cards (Target, Next Bill, Pace) */}
               <div className="lg:col-span-6 bg-[#050B1A]/90 border border-white/5 rounded-xl p-3.5 sm:p-4 space-y-2.5">
                 <span className="text-xs font-bold text-slate-300 flex items-center gap-1.5 uppercase tracking-wider">
                   <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
@@ -267,12 +264,12 @@ export const TodayGoalCard: React.FC = () => {
                 <div className="grid grid-cols-3 gap-2 pt-0.5">
                   <div className="bg-[#0E1629] rounded-xl p-2.5 border border-white/5 text-center">
                     <span className="text-[10px] text-slate-400 block uppercase font-medium flex items-center justify-center gap-1">
-                      <Fuel className="w-3 h-3 text-amber-400" /> Combustível
+                      <Target className="w-3 h-3 text-cyan-400" /> Meta Diária
                     </span>
-                    <span className="text-xs sm:text-sm font-bold text-amber-300 font-mono-num mt-0.5 block">
-                      ~{formatCurrency(estimatedDailyFuel)}
+                    <span className="text-xs sm:text-sm font-bold text-white font-mono-num mt-0.5 block">
+                      {formatCurrency(tomorrowGoal.amount)}
                     </span>
-                    <span className="text-[9px] text-slate-500">sugestão inicial</span>
+                    <span className="text-[9px] text-slate-500">{tomorrowGoal.tag}</span>
                   </div>
 
                   <div className="bg-[#0E1629] rounded-xl p-2.5 border border-white/5 text-center">

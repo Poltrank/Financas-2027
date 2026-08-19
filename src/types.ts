@@ -50,7 +50,6 @@ export interface UserProfile {
   monthlyGoalGross?: number; // Meta bruta de faturamento total mensal
   workDaysPerWeek: number; // Dias trabalhados por semana (ex: 6)
   workDaysPerMonth?: number; // Dias trabalhados por mês (ex: 25)
-  fuelDailyEstimate?: number; // Gasto médio diário estimado com combustível em R$
   routineLocked?: boolean; // Trava contra toques acidentais nos parâmetros
   
   // Cadastro e Custos do Carro

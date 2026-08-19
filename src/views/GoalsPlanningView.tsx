@@ -7,7 +7,6 @@ import {
   Sparkles, 
   TrendingUp, 
   DollarSign, 
-  Fuel, 
   Receipt, 
   CreditCard as CardIcon, 
   Wrench, 
@@ -48,25 +47,6 @@ export const GoalsPlanningView: React.FC = () => {
   const [desiredGross, setDesiredGross] = useState(profile.monthlyGoalGross || 9500);
   const [workDays, setWorkDays] = useState(profile.workDaysPerWeek || 6);
   const [workDaysMonth, setWorkDaysMonth] = useState(profile.workDaysPerMonth || 25);
-  
-  // Real historical daily fuel average from logged earnings
-  const daysWithFuel = dailyEarnings.filter((e) => (e.fuelCost || 0) > 0);
-  const realAverageDailyFuel = daysWithFuel.length > 0
-    ? Math.round(daysWithFuel.reduce((sum, e) => sum + (e.fuelCost || 0), 0) / daysWithFuel.length)
-    : 0;
-
-  // Suggested default in R$/day based on engine/fuel type or real average
-  const initialDailyFuel = profile.fuelDailyEstimate !== undefined && profile.fuelDailyEstimate !== null
-    ? profile.fuelDailyEstimate
-    : realAverageDailyFuel > 0
-    ? realAverageDailyFuel
-    : profile.engineType === 'eletrico'
-    ? 15
-    : profile.fuelType === 'gnv'
-    ? 45
-    : 70;
-
-  const [dailyFuelCost, setDailyFuelCost] = useState<number>(initialDailyFuel);
   const [isLocked, setIsLocked] = useState<boolean>(profile.routineLocked ?? true);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
@@ -77,9 +57,6 @@ export const GoalsPlanningView: React.FC = () => {
 
   // Sync state when profile updates from cloud/storage
   React.useEffect(() => {
-    if (profile.fuelDailyEstimate !== undefined && profile.fuelDailyEstimate !== null) {
-      setDailyFuelCost(profile.fuelDailyEstimate);
-    }
     if (profile.monthlyGoalNet) setDesiredNet(profile.monthlyGoalNet);
     if (profile.monthlyGoalGross) setDesiredGross(profile.monthlyGoalGross);
     if (profile.goalType) setGoalType(profile.goalType);
@@ -93,7 +70,6 @@ export const GoalsPlanningView: React.FC = () => {
       setUseBankBalance(profile.useBankBalanceInGoals);
     }
   }, [
-    profile.fuelDailyEstimate, 
     profile.monthlyGoalNet, 
     profile.monthlyGoalGross, 
     profile.goalType, 
@@ -119,22 +95,19 @@ export const GoalsPlanningView: React.FC = () => {
   const totalMonthlyCommitments = monthlyExpensesSum + creditCardsSum + annualMonthlySlice;
 
   const workingDaysInMonth = workDaysMonth || Math.round((workDays / 7) * 30);
-  
-  // Total estimated fuel / energy per month in R$
-  const estimatedMonthlyFuel = Math.max(0, dailyFuelCost) * workingDaysInMonth;
 
   // Simulator math in R$:
   let simulatedRequiredGross = 0;
   let simulatedEffectiveNet = 0;
 
   if (goalType === 'liquida') {
-    // Required Gross = Desired Net (Bolso) + Monthly Commitments + Monthly Fuel
-    simulatedRequiredGross = desiredNet + totalMonthlyCommitments + estimatedMonthlyFuel;
+    // Required Gross = Desired Net (Bolso) + Monthly Commitments
+    simulatedRequiredGross = desiredNet + totalMonthlyCommitments;
     simulatedEffectiveNet = desiredNet;
   } else {
     // User sets gross target
     simulatedRequiredGross = desiredGross;
-    simulatedEffectiveNet = Math.max(0, desiredGross - totalMonthlyCommitments - estimatedMonthlyFuel);
+    simulatedEffectiveNet = Math.max(0, desiredGross - totalMonthlyCommitments);
   }
 
   const simulatedDailyGrossPace = Math.ceil(simulatedRequiredGross / Math.max(1, workingDaysInMonth));
@@ -163,7 +136,6 @@ export const GoalsPlanningView: React.FC = () => {
       monthlyGoalGross: simulatedRequiredGross,
       workDaysPerWeek: workDays,
       workDaysPerMonth: workingDaysInMonth,
-      fuelDailyEstimate: dailyFuelCost,
       currentBankBalance: Math.max(0, Number(bankBalance) || 0),
       useBankBalanceInGoals: useBankBalance,
       routineLocked: true,
@@ -479,100 +451,11 @@ export const GoalsPlanningView: React.FC = () => {
             </div>
           </div>
 
-          {/* Estimated Fuel / Operation in REAIS (R$) instead of % */}
-          <div className="space-y-3 pt-2 border-t border-white/5">
-            <div className="flex items-center justify-between">
-              <div>
-                <label className="text-xs font-bold text-slate-200 flex items-center gap-1.5">
-                  <Fuel className="w-3.5 h-3.5 text-amber-400" />
-                  Gasto Médio com Combustível / Recarga (R$/dia)
-                </label>
-                <span className="text-[11px] text-slate-400">
-                  Estimativa diária para projetar o faturamento bruto
-                </span>
-              </div>
-              <div className="text-right">
-                <span className="text-base font-extrabold text-amber-300 font-mono-num">
-                  {formatCurrency(dailyFuelCost)}
-                  <span className="text-xs font-normal text-slate-400">/dia</span>
-                </span>
-                <span className="text-[10px] text-slate-500 block">
-                  ~{formatCurrency(estimatedMonthlyFuel)}/mês
-                </span>
-              </div>
-            </div>
-
-            {/* Quick Buttons for Real Reais */}
-            <div className={`grid grid-cols-4 gap-2 ${isLocked ? 'opacity-70 pointer-events-none' : ''}`}>
-              {[
-                { val: 0, label: 'R$ 0', desc: 'Elétrico' },
-                { val: 45, label: 'R$ 45', desc: 'GNV' },
-                { val: 75, label: 'R$ 75', desc: 'Flex' },
-                { val: 110, label: 'R$ 110', desc: 'Intenso' },
-              ].map((p) => (
-                <button
-                  key={p.val}
-                  type="button"
-                  disabled={isLocked}
-                  onClick={() => setDailyFuelCost(p.val)}
-                  className={`py-2 px-1 rounded-xl text-xs font-bold transition-all border flex flex-col items-center ${
-                    isLocked ? 'cursor-not-allowed' : 'cursor-pointer'
-                  } ${
-                    dailyFuelCost === p.val
-                      ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 shadow-sm shadow-amber-500/20'
-                      : 'bg-[#050B1A] border-white/5 text-slate-400 hover:text-slate-200'
-                  }`}
-                >
-                  <span>{p.label}</span>
-                  <span className="text-[9px] text-slate-500 font-normal">{p.desc}</span>
-                </button>
-              ))}
-            </div>
-
-            {/* Direct Slider / Input in Reais */}
-            <div className="space-y-1">
-              <input
-                type="range"
-                min="0"
-                max="200"
-                step="5"
-                disabled={isLocked}
-                value={dailyFuelCost}
-                onChange={(e) => setDailyFuelCost(Number(e.target.value))}
-                className={`w-full accent-amber-400 ${isLocked ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
-              />
-              <div className="flex justify-between text-[10px] text-slate-500">
-                <span>R$ 0/dia</span>
-                <span>R$ 100/dia</span>
-                <span>R$ 200/dia</span>
-              </div>
-            </div>
-
-            {/* Real Average Badge if user has launched earnings */}
-            {realAverageDailyFuel > 0 && !isLocked && (
-              <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-between gap-2">
-                <div className="text-[11px] text-amber-200">
-                  <span>Sua média real registrada nos lançamentos: </span>
-                  <strong className="text-amber-300 font-mono-num">{formatCurrency(realAverageDailyFuel)}/dia</strong>
-                </div>
-                {dailyFuelCost !== realAverageDailyFuel && (
-                  <button
-                    type="button"
-                    onClick={() => setDailyFuelCost(realAverageDailyFuel)}
-                    className="px-2.5 py-1 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10px] font-bold transition-all cursor-pointer flex-shrink-0"
-                  >
-                    Usar Média Real
-                  </button>
-                )}
-              </div>
-            )}
-
-            <div className="flex items-start gap-2 p-2.5 rounded-xl bg-[#050B1A] border border-white/5 text-[11px] text-slate-400">
-              <Info className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
-              <span>
-                <strong>Como funciona no dia a dia:</strong> Você lança o valor real gasto em combustível ou recarga no botão <strong>(+ Ganho)</strong>. Aqui na meta, usamos apenas este valor diário em Reais para calcular quanto você precisa faturar bruto no total.
-              </span>
-            </div>
+          <div className="flex items-start gap-2 p-3 rounded-xl bg-[#050B1A] border border-white/5 text-xs text-slate-400">
+            <Info className="w-4 h-4 text-cyan-400 flex-shrink-0 mt-0.5" />
+            <span>
+              <strong>Como funcionam os custos:</strong> Suas despesas fixas, parcelas, seguros e provisões anuais são rateadas pelos dias trabalhados para definir a meta exata de faturamento diário. Gastos com combustível são lançados diretamente pelo botão <strong>(+ Ganho)</strong> conforme o consumo real do dia.
+            </span>
           </div>
         </div>
 
@@ -650,19 +533,11 @@ export const GoalsPlanningView: React.FC = () => {
                 </span>
                 <span className="font-bold text-white font-mono-num">{formatCurrency(annualMonthlySlice)}</span>
               </div>
-
-              <div className="flex items-center justify-between py-1.5 border-b border-white/5 text-slate-300">
-                <span className="flex items-center gap-2">
-                  <span className="text-amber-400 font-bold">5.</span>
-                  Combustível / Recarga Estimado:
-                </span>
-                <span className="font-bold text-amber-300 font-mono-num">{formatCurrency(estimatedMonthlyFuel)}</span>
-              </div>
             </div>
           </div>
 
           <div className="p-3 bg-[#050B1A] border border-white/5 rounded-xl text-xs text-slate-300 leading-relaxed">
-            💡 <strong>Resumo Simples:</strong> Faturando <strong>{formatCurrency(simulatedDailyGrossPace)}/dia</strong> nos aplicativos rodando {workDays} dias por semana, você paga o combustível ({formatCurrency(dailyFuelCost)}/dia), quita todas as contas do carro/casa e sobram <strong>{formatCurrency(simulatedEffectiveNet)} limpos no seu bolso no fim do mês</strong>.
+            💡 <strong>Resumo Simples:</strong> Faturando <strong>{formatCurrency(simulatedDailyGrossPace)}/dia</strong> nos aplicativos rodando {workDays} dias por semana, você quita todas as contas do carro/casa e sobram <strong>{formatCurrency(simulatedEffectiveNet)} limpos no seu bolso no fim do mês</strong>.
           </div>
         </div>
       </div>
