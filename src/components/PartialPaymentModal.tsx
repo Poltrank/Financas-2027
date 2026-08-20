@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useFinancial } from '../context/FinancialContext';
 import { Expense, CreditCard } from '../types';
 import { X, CheckCircle2, DollarSign, ArrowRight } from 'lucide-react';
-import { formatCurrency } from '../utils/dateUtils';
+import { formatCurrency, getObligationCycleStatus, getTodayString } from '../utils/dateUtils';
 
 export const PartialPaymentModal: React.FC = () => {
   const {
@@ -10,6 +10,7 @@ export const PartialPaymentModal: React.FC = () => {
     setPartialPaymentTarget,
     recordExpensePayment,
     recordCardPayment,
+    simulatedDate,
   } = useFinancial();
 
   const [paymentType, setPaymentType] = useState<'full' | 'partial'>('full');
@@ -17,29 +18,33 @@ export const PartialPaymentModal: React.FC = () => {
 
   if (!partialPaymentTarget) return null;
 
-  const { type, item } = partialPaymentTarget;
+  const { type, item, targetCycle, targetDate } = partialPaymentTarget;
+  const activeCycle = targetCycle || (targetDate ? targetDate.slice(0, 7) : (simulatedDate || getTodayString()).slice(0, 7));
   const isCard = type === 'card';
   const totalAmount = isCard ? (item as CreditCard).currentInvoice : (item as Expense).amount;
-  const paidAlready = item.paidAmount || 0;
-  const remaining = Math.max(0, totalAmount - paidAlready);
+
+  const cycleStatus = getObligationCycleStatus(item, activeCycle, totalAmount);
+  const paidAlready = cycleStatus.paidAmount || 0;
+  const remaining = cycleStatus.remainingAmount;
 
   const numPartial = parseFloat(partialAmount) || 0;
   const newRemainingAfterPayment = paymentType === 'full' ? 0 : Math.max(0, remaining - numPartial);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const paymentDateToUse = targetDate || simulatedDate || getTodayString();
     if (paymentType === 'full') {
       if (isCard) {
-        recordCardPayment(item.id, remaining, true);
+        recordCardPayment(item.id, remaining, true, activeCycle, paymentDateToUse);
       } else {
-        recordExpensePayment(item.id, remaining, true);
+        recordExpensePayment(item.id, remaining, true, activeCycle, paymentDateToUse);
       }
     } else {
       if (numPartial <= 0) return;
       if (isCard) {
-        recordCardPayment(item.id, numPartial, numPartial >= remaining);
+        recordCardPayment(item.id, numPartial, numPartial >= remaining, activeCycle, paymentDateToUse);
       } else {
-        recordExpensePayment(item.id, numPartial, numPartial >= remaining);
+        recordExpensePayment(item.id, numPartial, numPartial >= remaining, activeCycle, paymentDateToUse);
       }
     }
     setPartialPaymentTarget(null);

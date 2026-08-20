@@ -84,6 +84,7 @@ export interface CreditCard {
   limit?: number;
   notes?: string;
   lastPaidDate?: string;
+  paidCycles?: Record<string, { paidAmount: number; status: ExpenseStatus; lastPaidDate?: string }>;
 }
 
 export interface Expense {
@@ -102,6 +103,7 @@ export interface Expense {
   creditCardId?: string;
   lastPaidDate?: string;
   createdAt: string;
+  paidCycles?: Record<string, { paidAmount: number; status: ExpenseStatus; lastPaidDate?: string }>;
 }
 
 export interface DailyEarning {

@@ -1,5 +1,5 @@
 import { CreditCard, DailyEarning, Expense, FinancialCalculationResult, MilestoneExplanation, UserProfile } from '../types';
-import { getNextDueDate, getTodayString, parseDateString } from './dateUtils';
+import { getNextDueDate, getTodayString, parseDateString, getObligationCycleStatus } from './dateUtils';
 
 interface CalculateOptions {
   currentDateStr?: string;
@@ -31,39 +31,94 @@ export function calculateFinancialEngine(
 
   // Add credit cards that are pending or partially paid
   for (const card of creditCards) {
-    const unpaid = Math.max(0, card.currentInvoice - (card.paidAmount || 0));
-    if (unpaid > 0 && card.status !== 'paga') {
-      const nextDue = getNextDueDate(card.dueDay, 'mensal', undefined, undefined, currentDateStr);
+    const nextDue = getNextDueDate(card.dueDay, 'mensal', undefined, undefined, currentDateStr);
+    const cycleStatus = getObligationCycleStatus(card, nextDue.dateStr.slice(0, 7), card.currentInvoice);
+
+    if (!cycleStatus.isPaid && cycleStatus.remainingAmount > 0) {
       rawObligations.push({
         id: `card_${card.id}`,
         name: `Cartão ${card.name}`,
         category: 'cartao',
-        unpaidAmount: unpaid,
+        unpaidAmount: cycleStatus.remainingAmount,
         totalAmount: card.currentInvoice,
-        paidAmount: card.paidAmount || 0,
+        paidAmount: cycleStatus.paidAmount,
         dueDateStr: nextDue.dateStr,
         daysRemaining: nextDue.daysRemaining,
         isCard: true,
       });
+    } else {
+      // This cycle is already paid! Look forward to the next cycle occurrence
+      const [y, m] = nextDue.dateStr.split('-').map(Number);
+      const nextMonthYear = m === 12 ? y + 1 : y;
+      const nextMonthNum = m === 12 ? 1 : m + 1;
+      const nextMonthDateAnchor = `${nextMonthYear}-${String(nextMonthNum).padStart(2, '0')}-01`;
+      const followingDue = getNextDueDate(card.dueDay, 'mensal', undefined, undefined, nextMonthDateAnchor);
+      const followingCycleStatus = getObligationCycleStatus(card, followingDue.dateStr.slice(0, 7), card.currentInvoice);
+
+      if (!followingCycleStatus.isPaid && followingCycleStatus.remainingAmount > 0) {
+        // Calculate true days remaining from currentDateStr
+        const currTime = parseDateString(currentDateStr).getTime();
+        const folTime = parseDateString(followingDue.dateStr).getTime();
+        const folDaysRemaining = Math.round((folTime - currTime) / (1000 * 60 * 60 * 24));
+
+        rawObligations.push({
+          id: `card_${card.id}`,
+          name: `Cartão ${card.name}`,
+          category: 'cartao',
+          unpaidAmount: followingCycleStatus.remainingAmount,
+          totalAmount: card.currentInvoice,
+          paidAmount: followingCycleStatus.paidAmount,
+          dueDateStr: followingDue.dateStr,
+          daysRemaining: folDaysRemaining,
+          isCard: true,
+        });
+      }
     }
   }
 
   // Add regular expenses that are pending or partially paid
   for (const exp of expenses) {
-    const unpaid = Math.max(0, exp.amount - (exp.paidAmount || 0));
-    if (unpaid > 0 && exp.status !== 'paga') {
-      const nextDue = getNextDueDate(exp.dueDay, exp.frequency, exp.dueMonth, exp.dueYear, currentDateStr);
+    const nextDue = getNextDueDate(exp.dueDay, exp.frequency, exp.dueMonth, exp.dueYear, currentDateStr);
+    const cycleStatus = getObligationCycleStatus(exp, nextDue.dateStr.slice(0, 7), exp.amount);
+
+    if (!cycleStatus.isPaid && cycleStatus.remainingAmount > 0) {
       rawObligations.push({
         id: `exp_${exp.id}`,
         name: exp.name,
         category: exp.category,
-        unpaidAmount: unpaid,
+        unpaidAmount: cycleStatus.remainingAmount,
         totalAmount: exp.amount,
-        paidAmount: exp.paidAmount || 0,
+        paidAmount: cycleStatus.paidAmount,
         dueDateStr: nextDue.dateStr,
         daysRemaining: nextDue.daysRemaining,
         isCard: false,
       });
+    } else if (exp.frequency === 'mensal') {
+      // Monthly expense whose current cycle is paid: look ahead to next cycle
+      const [y, m] = nextDue.dateStr.split('-').map(Number);
+      const nextMonthYear = m === 12 ? y + 1 : y;
+      const nextMonthNum = m === 12 ? 1 : m + 1;
+      const nextMonthDateAnchor = `${nextMonthYear}-${String(nextMonthNum).padStart(2, '0')}-01`;
+      const followingDue = getNextDueDate(exp.dueDay, 'mensal', undefined, undefined, nextMonthDateAnchor);
+      const followingCycleStatus = getObligationCycleStatus(exp, followingDue.dateStr.slice(0, 7), exp.amount);
+
+      if (!followingCycleStatus.isPaid && followingCycleStatus.remainingAmount > 0) {
+        const currTime = parseDateString(currentDateStr).getTime();
+        const folTime = parseDateString(followingDue.dateStr).getTime();
+        const folDaysRemaining = Math.round((folTime - currTime) / (1000 * 60 * 60 * 24));
+
+        rawObligations.push({
+          id: `exp_${exp.id}`,
+          name: exp.name,
+          category: exp.category,
+          unpaidAmount: followingCycleStatus.remainingAmount,
+          totalAmount: exp.amount,
+          paidAmount: followingCycleStatus.paidAmount,
+          dueDateStr: followingDue.dateStr,
+          daysRemaining: folDaysRemaining,
+          isCard: false,
+        });
+      }
     }
   }
 

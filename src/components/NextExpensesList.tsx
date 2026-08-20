@@ -14,7 +14,7 @@ import {
   AlertCircle,
   X
 } from 'lucide-react';
-import { formatCurrency, formatRelativeDays, getNextDueDate, formatShortDateBR } from '../utils/dateUtils';
+import { formatCurrency, formatRelativeDays, getNextDueDate, formatShortDateBR, getObligationCycleStatus } from '../utils/dateUtils';
 import { Expense, CreditCard } from '../types';
 
 export const NextExpensesList: React.FC = () => {
@@ -40,6 +40,9 @@ export const NextExpensesList: React.FC = () => {
     name: string;
   } | null>(null);
 
+  // Current view cycle
+  const currentViewCycle = simulatedDate ? simulatedDate.slice(0, 7) : new Date().toISOString().slice(0, 7);
+
   // Consolidate active obligations (unpaid or partially paid)
   interface ConsolidatedItem {
     id: string;
@@ -63,10 +66,9 @@ export const NextExpensesList: React.FC = () => {
 
   // Credit cards
   for (const card of creditCards) {
-    const paid = card.paidAmount || 0;
-    const remaining = Math.max(0, card.currentInvoice - paid);
-    const isPaid = card.status === 'paga' || remaining <= 0;
     const nextDue = getNextDueDate(card.dueDay, 'mensal', undefined, undefined, simulatedDate);
+    const cycleStatus = getObligationCycleStatus(card, nextDue.dateStr.slice(0, 7), card.currentInvoice);
+    const isPaid = cycleStatus.isPaid;
 
     const item: ConsolidatedItem = {
       id: `card_${card.id}`,
@@ -75,11 +77,12 @@ export const NextExpensesList: React.FC = () => {
       name: `Cartão ${card.name}`,
       categoryLabel: 'Cartão de Crédito',
       totalAmount: card.currentInvoice,
-      paidAmount: paid,
-      remainingAmount: remaining,
+      paidAmount: cycleStatus.paidAmount,
+      remainingAmount: cycleStatus.remainingAmount,
       dueDateStr: nextDue.dateStr,
       daysRemaining: nextDue.daysRemaining,
       isPaid,
+      lastPaidDate: cycleStatus.lastPaidDate,
       rawItem: card,
       brandColor: card.brandColor,
     };
@@ -93,10 +96,9 @@ export const NextExpensesList: React.FC = () => {
 
   // Regular expenses
   for (const exp of expenses) {
-    const paid = exp.paidAmount || 0;
-    const remaining = Math.max(0, exp.amount - paid);
-    const isPaid = exp.status === 'paga' || (paid > 0 && remaining <= 0);
     const nextDue = getNextDueDate(exp.dueDay, exp.frequency, exp.dueMonth, exp.dueYear, simulatedDate);
+    const cycleStatus = getObligationCycleStatus(exp, nextDue.dateStr.slice(0, 7), exp.amount);
+    const isPaid = cycleStatus.isPaid;
 
     const item: ConsolidatedItem = {
       id: `exp_${exp.id}`,
@@ -105,12 +107,12 @@ export const NextExpensesList: React.FC = () => {
       name: exp.name,
       categoryLabel: exp.frequency === 'anual' ? 'Despesa Anual' : exp.frequency === 'unica' ? 'Despesa Única' : exp.category,
       totalAmount: exp.amount,
-      paidAmount: paid,
-      remainingAmount: remaining,
+      paidAmount: cycleStatus.paidAmount,
+      remainingAmount: cycleStatus.remainingAmount,
       dueDateStr: nextDue.dateStr,
       daysRemaining: nextDue.daysRemaining,
       isPaid,
-      lastPaidDate: exp.lastPaidDate,
+      lastPaidDate: cycleStatus.lastPaidDate,
       rawItem: exp,
     };
 

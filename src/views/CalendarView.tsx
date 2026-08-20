@@ -16,7 +16,7 @@ import {
   Trash2,
   AlertCircle
 } from 'lucide-react';
-import { formatCurrency, formatShortDateBR, getDaysInMonth, getTodayString } from '../utils/dateUtils';
+import { formatCurrency, formatShortDateBR, getDaysInMonth, getTodayString, getObligationCycleStatus } from '../utils/dateUtils';
 import { Expense, CreditCard } from '../types';
 
 export const CalendarView: React.FC = () => {
@@ -88,21 +88,23 @@ export const CalendarView: React.FC = () => {
   }
 
   const obligationsByDay = new Map<number, DayObligation[]>();
+  const selectedYearMonth = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`;
 
   // Map credit cards
   for (const card of creditCards) {
     const cardDueDay = Number(card.dueDay) || 1;
     const d = Math.min(cardDueDay, totalDays);
     const list = obligationsByDay.get(d) || [];
-    const isPaid = (card.paidAmount || 0) >= card.currentInvoice || card.status === 'paga';
+    const cycleStatus = getObligationCycleStatus(card, selectedYearMonth, card.currentInvoice);
     list.push({
       id: `card_${card.id}`,
       originalId: card.id,
       name: `Cartão ${card.name}`,
       type: 'card',
       amount: card.currentInvoice,
-      paidAmount: card.paidAmount || 0,
-      isPaid,
+      paidAmount: cycleStatus.paidAmount,
+      isPaid: cycleStatus.isPaid,
+      lastPaidDate: cycleStatus.lastPaidDate,
       rawItem: card,
     });
     obligationsByDay.set(d, list);
@@ -126,16 +128,16 @@ export const CalendarView: React.FC = () => {
     if (matchesMonth) {
       const d = Math.min(expDueDay, totalDays);
       const list = obligationsByDay.get(d) || [];
-      const isPaid = (exp.paidAmount || 0) >= exp.amount || exp.status === 'paga';
+      const cycleStatus = getObligationCycleStatus(exp, selectedYearMonth, exp.amount);
       list.push({
         id: `exp_${exp.id}`,
         originalId: exp.id,
         name: exp.name,
         type: 'expense',
         amount: exp.amount,
-        paidAmount: exp.paidAmount || 0,
-        isPaid,
-        lastPaidDate: exp.lastPaidDate,
+        paidAmount: cycleStatus.paidAmount,
+        isPaid: cycleStatus.isPaid,
+        lastPaidDate: cycleStatus.lastPaidDate,
         rawItem: exp,
       });
       obligationsByDay.set(d, list);
@@ -472,7 +474,12 @@ export const CalendarView: React.FC = () => {
                     <div className="flex items-center gap-1">
                       {!ob.isPaid && (
                         <button
-                          onClick={() => setPartialPaymentTarget({ type: ob.type, item: ob.rawItem })}
+                          onClick={() => setPartialPaymentTarget({ 
+                            type: ob.type, 
+                            item: ob.rawItem, 
+                            targetCycle: selectedYearMonth, 
+                            targetDate: selectedDateStr 
+                          })}
                           className="px-2.5 py-1 rounded-lg bg-[#00D1B2]/20 hover:bg-[#00D1B2]/30 text-[#00D1B2] border border-[#00D1B2]/40 text-xs font-semibold shrink-0 cursor-pointer"
                         >
                           Pagar

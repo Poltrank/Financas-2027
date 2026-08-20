@@ -15,7 +15,7 @@ import {
   Home,
   Tag
 } from 'lucide-react';
-import { formatCurrency, formatRelativeDays, getNextDueDate } from '../utils/dateUtils';
+import { formatCurrency, formatRelativeDays, getNextDueDate, getObligationCycleStatus } from '../utils/dateUtils';
 import { Expense } from '../types';
 
 export const ExpensesView: React.FC = () => {
@@ -28,6 +28,8 @@ export const ExpensesView: React.FC = () => {
     deleteExpense,
   } = useFinancial();
 
+  const currentCycle = simulatedDate ? simulatedDate.slice(0, 7) : new Date().toISOString().slice(0, 7);
+
   const [activeFilter, setActiveFilter] = useState<'all' | 'pending' | 'paid' | 'monthly' | 'annual' | 'unica' | 'vehicle'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expenseToDelete, setExpenseToDelete] = useState<Expense | null>(null);
@@ -36,7 +38,8 @@ export const ExpensesView: React.FC = () => {
 
   // Filter expenses
   const filteredExpenses = expenses.filter((exp) => {
-    const isPaid = exp.status === 'paga' || (exp.paidAmount || 0) >= exp.amount;
+    const cycleStatus = getObligationCycleStatus(exp, currentCycle, exp.amount);
+    const isPaid = cycleStatus.isPaid;
     const matchesSearch = exp.name.toLowerCase().includes(searchQuery.toLowerCase()) || exp.category.toLowerCase().includes(searchQuery.toLowerCase());
 
     if (!matchesSearch) return false;
@@ -66,13 +69,11 @@ export const ExpensesView: React.FC = () => {
   let totalAnnualProvisions = 0;
 
   for (const exp of expenses) {
-    const paid = exp.paidAmount || 0;
-    const remaining = Math.max(0, exp.amount - paid);
-    const isPaid = exp.status === 'paga' || paid >= exp.amount;
-    if (isPaid) {
+    const cycleStatus = getObligationCycleStatus(exp, currentCycle, exp.amount);
+    if (cycleStatus.isPaid) {
       totalPaid += exp.amount;
     } else {
-      totalPending += remaining;
+      totalPending += cycleStatus.remainingAmount;
     }
     if (exp.frequency === 'anual') {
       totalAnnualProvisions += exp.amount / 12;
@@ -185,9 +186,10 @@ export const ExpensesView: React.FC = () => {
           {filteredExpenses.map((exp) => {
             const nextDue = getNextDueDate(exp.dueDay, exp.frequency, exp.dueMonth, exp.dueYear, simulatedDate);
             const rel = formatRelativeDays(nextDue.daysRemaining);
-            const paid = exp.paidAmount || 0;
-            const remaining = Math.max(0, exp.amount - paid);
-            const isPaid = exp.status === 'paga';
+            const cycleStatus = getObligationCycleStatus(exp, nextDue.dateStr.slice(0, 7), exp.amount);
+            const paid = cycleStatus.paidAmount;
+            const remaining = cycleStatus.remainingAmount;
+            const isPaid = cycleStatus.isPaid;
             const [y, m, d] = nextDue.dateStr.split('-');
             const formattedDate = `${d}/${m}`;
 
@@ -285,7 +287,12 @@ export const ExpensesView: React.FC = () => {
                   </span>
 
                   <button
-                    onClick={() => setPartialPaymentTarget({ type: 'expense', item: exp })}
+                    onClick={() => setPartialPaymentTarget({ 
+                      type: 'expense', 
+                      item: exp, 
+                      targetCycle: nextDue.dateStr.slice(0, 7),
+                      targetDate: nextDue.dateStr 
+                    })}
                     className="px-3 py-1.5 rounded-xl bg-[#00D1B2]/20 hover:bg-[#00D1B2]/30 text-[#00D1B2] border border-[#00D1B2]/40 font-bold text-xs transition-all cursor-pointer flex items-center gap-1"
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" />

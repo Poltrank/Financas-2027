@@ -1,3 +1,5 @@
+import { ExpenseStatus } from '../types';
+
 /**
  * Date and currency utility functions for CPMA
  */
@@ -177,3 +179,104 @@ export function formatRelativeDays(days: number): { text: string; badgeColor: st
     badgeColor: 'bg-slate-800/80 text-slate-300 border-slate-700/60',
   };
 }
+
+/**
+ * Determines the payment status and paid amount of an obligation for a given cycle (YYYY-MM).
+ * Distinguishes between monthly recurring bills, annual bills, and one-time bills.
+ */
+export function getObligationCycleStatus(
+  item: {
+    paidAmount?: number;
+    status?: ExpenseStatus;
+    lastPaidDate?: string;
+    paidCycles?: Record<string, { paidAmount: number; status: ExpenseStatus; lastPaidDate?: string }>;
+    frequency?: 'mensal' | 'anual' | 'unica';
+    dueMonth?: number;
+    dueYear?: number;
+  },
+  cycleYearMonth: string, // 'YYYY-MM'
+  totalAmount: number
+): {
+  paidAmount: number;
+  remainingAmount: number;
+  isPaid: boolean;
+  status: ExpenseStatus;
+  lastPaidDate?: string;
+} {
+  // 1. Direct match in paidCycles map
+  if (item.paidCycles && item.paidCycles[cycleYearMonth]) {
+    const cycle = item.paidCycles[cycleYearMonth];
+    const paid = cycle.paidAmount || 0;
+    const isPaid = cycle.status === 'paga' || paid >= totalAmount;
+    return {
+      paidAmount: isPaid ? totalAmount : paid,
+      remainingAmount: isPaid ? 0 : Math.max(0, totalAmount - paid),
+      isPaid,
+      status: isPaid ? 'paga' : paid > 0 ? 'parcial' : 'pendente',
+      lastPaidDate: cycle.lastPaidDate,
+    };
+  }
+
+  // 2. Fallback to legacy single status & lastPaidDate
+  const itemPaidMonth = item.lastPaidDate ? item.lastPaidDate.slice(0, 7) : null;
+  const frequency = item.frequency || 'mensal'; // Credit cards are always monthly cycles
+
+  if (frequency === 'mensal') {
+    // For monthly items, if lastPaidDate matches this specific cycle, it was paid for this cycle
+    if (itemPaidMonth === cycleYearMonth) {
+      const paid = item.paidAmount !== undefined ? item.paidAmount : (item.status === 'paga' ? totalAmount : 0);
+      const isPaid = item.status === 'paga' || paid >= totalAmount;
+      return {
+        paidAmount: isPaid ? totalAmount : paid,
+        remainingAmount: isPaid ? 0 : Math.max(0, totalAmount - paid),
+        isPaid,
+        status: isPaid ? 'paga' : paid > 0 ? 'parcial' : 'pendente',
+        lastPaidDate: item.lastPaidDate,
+      };
+    }
+    // For another month (e.g. looking at next month when current month was paid), it is PENDING
+    return {
+      paidAmount: 0,
+      remainingAmount: totalAmount,
+      isPaid: false,
+      status: 'pendente',
+      lastPaidDate: undefined,
+    };
+  }
+
+  if (frequency === 'anual') {
+    const itemPaidYear = item.lastPaidDate ? item.lastPaidDate.slice(0, 4) : null;
+    const targetYear = cycleYearMonth.slice(0, 4);
+    if (itemPaidYear === targetYear) {
+      const paid = item.paidAmount !== undefined ? item.paidAmount : (item.status === 'paga' ? totalAmount : 0);
+      const isPaid = item.status === 'paga' || paid >= totalAmount;
+      return {
+        paidAmount: isPaid ? totalAmount : paid,
+        remainingAmount: isPaid ? 0 : Math.max(0, totalAmount - paid),
+        isPaid,
+        status: isPaid ? 'paga' : paid > 0 ? 'parcial' : 'pendente',
+        lastPaidDate: item.lastPaidDate,
+      };
+    }
+    return {
+      paidAmount: 0,
+      remainingAmount: totalAmount,
+      isPaid: false,
+      status: 'pendente',
+      lastPaidDate: undefined,
+    };
+  }
+
+  // frequency === 'unica'
+  // One-time expenses have only one instance. If paid, it remains paid.
+  const paid = item.paidAmount !== undefined ? item.paidAmount : (item.status === 'paga' ? totalAmount : 0);
+  const isPaid = item.status === 'paga' || paid >= totalAmount;
+  return {
+    paidAmount: isPaid ? totalAmount : paid,
+    remainingAmount: isPaid ? 0 : Math.max(0, totalAmount - paid),
+    isPaid,
+    status: isPaid ? 'paga' : paid > 0 ? 'parcial' : 'pendente',
+    lastPaidDate: item.lastPaidDate,
+  };
+}
+

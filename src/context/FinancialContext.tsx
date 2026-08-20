@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { AuthUser, CreditCard, DailyEarning, Expense, FinancialCalculationResult, UserProfile } from '../types';
 import { initialCreditCards, initialExpenses, initialProfile, generateInitialEarnings } from '../utils/defaultData';
 import { calculateFinancialEngine } from '../utils/financialEngine';
-import { getNextDueDate, getTodayString } from '../utils/dateUtils';
+import { getNextDueDate, getTodayString, getObligationCycleStatus } from '../utils/dateUtils';
 import confetti from 'canvas-confetti';
 import { db, ensureFirebaseAuth } from '../lib/firebase';
 import { doc, getDoc, setDoc, onSnapshot } from 'firebase/firestore';
@@ -26,13 +26,13 @@ interface FinancialContextType {
   addExpense: (expense: Omit<Expense, 'id' | 'createdAt'>) => void;
   updateExpense: (id: string, expense: Partial<Expense>) => void;
   deleteExpense: (id: string) => void;
-  recordExpensePayment: (id: string, amount: number, isFull: boolean) => void;
+  recordExpensePayment: (id: string, amount: number, isFull: boolean, targetCycle?: string, paymentDate?: string) => void;
   
   creditCards: CreditCard[];
   addCreditCard: (card: Omit<CreditCard, 'id'>) => void;
   updateCreditCard: (id: string, card: Partial<CreditCard>) => void;
   deleteCreditCard: (id: string) => void;
-  recordCardPayment: (id: string, amount: number, isFull: boolean) => void;
+  recordCardPayment: (id: string, amount: number, isFull: boolean, targetCycle?: string, paymentDate?: string) => void;
   
   dailyEarnings: DailyEarning[];
   addOrUpdateDailyEarning: (earning: Omit<DailyEarning, 'id' | 'userId'> & { id?: string }) => void;
@@ -73,8 +73,20 @@ interface FinancialContextType {
   editingCard: CreditCard | null;
   setEditingCard: (card: CreditCard | null) => void;
   
-  partialPaymentTarget: { type: 'expense' | 'card'; item: Expense | CreditCard } | null;
-  setPartialPaymentTarget: (target: { type: 'expense' | 'card'; item: Expense | CreditCard } | null) => void;
+  partialPaymentTarget: { 
+    type: 'expense' | 'card'; 
+    item: Expense | CreditCard; 
+    targetCycle?: string; 
+    targetDate?: string; 
+  } | null;
+  setPartialPaymentTarget: (
+    target: { 
+      type: 'expense' | 'card'; 
+      item: Expense | CreditCard; 
+      targetCycle?: string; 
+      targetDate?: string; 
+    } | null
+  ) => void;
 
   saveVehicleAndSyncExpenses: (vehicleData: Partial<UserProfile>, syncExpenses?: boolean) => void;
   deleteDailyEarningsByDate: (dateStr: string) => number;
@@ -189,7 +201,12 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [isAddCardModalOpen, setIsAddCardModalOpen] = useState(false);
   const [editingCard, setEditingCard] = useState<CreditCard | null>(null);
-  const [partialPaymentTarget, setPartialPaymentTarget] = useState<{ type: 'expense' | 'card'; item: Expense | CreditCard } | null>(null);
+  const [partialPaymentTarget, setPartialPaymentTarget] = useState<{ 
+    type: 'expense' | 'card'; 
+    item: Expense | CreditCard; 
+    targetCycle?: string; 
+    targetDate?: string; 
+  } | null>(null);
 
   const openAddExpenseModalWithDate = (dateStr?: string) => {
     setEditingExpense(null);
@@ -523,14 +540,18 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setExpenses((prev) => prev.filter((exp) => exp.id !== id));
   };
 
-  const recordExpensePayment = (id: string, amount: number, isFull: boolean) => {
+  const recordExpensePayment = (id: string, amount: number, isFull: boolean, targetCycle?: string, paymentDate?: string) => {
+    const actualDate = paymentDate || simulatedDate || getTodayString();
+    const cycleKey = targetCycle || actualDate.slice(0, 7);
+
     setExpenses((prev) =>
       prev.map((exp) => {
         if (exp.id !== id) return exp;
-        const newPaidAmount = isFull ? exp.amount : Math.min(exp.amount, (exp.paidAmount || 0) + amount);
+        const currentCycleStatus = getObligationCycleStatus(exp, cycleKey, exp.amount);
+        const newPaidAmount = isFull ? exp.amount : Math.min(exp.amount, currentCycleStatus.paidAmount + amount);
         const isPaid = newPaidAmount >= exp.amount;
 
-        // If monthly and fully paid, celebrate and keep status as 'paga'
+        // If monthly/cycle and fully paid, celebrate
         if (isPaid) {
           try {
             confetti({ particleCount: 60, spread: 60, origin: { y: 0.7 } });
@@ -539,11 +560,24 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           }
         }
 
+        const newPaidCycles = {
+          ...(exp.paidCycles || {}),
+          [cycleKey]: {
+            paidAmount: newPaidAmount,
+            status: (isPaid ? 'paga' : newPaidAmount > 0 ? 'parcial' : 'pendente') as Expense['status'],
+            lastPaidDate: actualDate,
+          },
+        };
+
+        const currentActiveCycle = (simulatedDate || getTodayString()).slice(0, 7);
+        const isCurrentCycle = cycleKey === currentActiveCycle;
+
         return {
           ...exp,
-          paidAmount: newPaidAmount,
-          status: isPaid ? 'paga' : newPaidAmount > 0 ? 'parcial' : 'pendente',
-          lastPaidDate: new Date().toISOString().slice(0, 10),
+          paidAmount: isCurrentCycle ? newPaidAmount : (exp.paidAmount || 0),
+          status: isCurrentCycle ? (isPaid ? 'paga' : newPaidAmount > 0 ? 'parcial' : 'pendente') : exp.status,
+          lastPaidDate: actualDate,
+          paidCycles: newPaidCycles,
         };
       })
     );
@@ -566,11 +600,15 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     setCreditCards((prev) => prev.filter((c) => c.id !== id));
   };
 
-  const recordCardPayment = (id: string, amount: number, isFull: boolean) => {
+  const recordCardPayment = (id: string, amount: number, isFull: boolean, targetCycle?: string, paymentDate?: string) => {
+    const actualDate = paymentDate || simulatedDate || getTodayString();
+    const cycleKey = targetCycle || actualDate.slice(0, 7);
+
     setCreditCards((prev) =>
       prev.map((c) => {
         if (c.id !== id) return c;
-        const newPaid = isFull ? c.currentInvoice : Math.min(c.currentInvoice, (c.paidAmount || 0) + amount);
+        const currentCycleStatus = getObligationCycleStatus(c, cycleKey, c.currentInvoice);
+        const newPaid = isFull ? c.currentInvoice : Math.min(c.currentInvoice, currentCycleStatus.paidAmount + amount);
         const isPaid = newPaid >= c.currentInvoice;
 
         if (isPaid) {
@@ -581,11 +619,24 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           }
         }
 
+        const newPaidCycles = {
+          ...(c.paidCycles || {}),
+          [cycleKey]: {
+            paidAmount: newPaid,
+            status: (isPaid ? 'paga' : newPaid > 0 ? 'parcial' : 'pendente') as CreditCard['status'],
+            lastPaidDate: actualDate,
+          },
+        };
+
+        const currentActiveCycle = (simulatedDate || getTodayString()).slice(0, 7);
+        const isCurrentCycle = cycleKey === currentActiveCycle;
+
         return {
           ...c,
-          paidAmount: newPaid,
-          status: isPaid ? 'paga' : newPaid > 0 ? 'parcial' : 'pendente',
-          lastPaidDate: new Date().toISOString().slice(0, 10),
+          paidAmount: isCurrentCycle ? newPaid : (c.paidAmount || 0),
+          status: isCurrentCycle ? (isPaid ? 'paga' : newPaid > 0 ? 'parcial' : 'pendente') : c.status,
+          lastPaidDate: actualDate,
+          paidCycles: newPaidCycles,
         };
       })
     );

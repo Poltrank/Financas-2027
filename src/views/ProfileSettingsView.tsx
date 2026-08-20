@@ -81,6 +81,7 @@ export const ProfileSettingsView: React.FC = () => {
   const [workDaysPerMonth, setWorkDaysPerMonth] = useState(String(profile.workDaysPerMonth || 25));
 
   const [reserveFundBalance, setReserveFundBalance] = useState(String(profile.reserveFundBalance || profile.initialReserveBalance || 0));
+  const [useBankBalanceInGoals, setUseBankBalanceInGoals] = useState<boolean>(profile.useBankBalanceInGoals !== false);
   const [savedSuccess, setSavedSuccess] = useState(false);
 
   // Data deletion states
@@ -227,6 +228,7 @@ export const ProfileSettingsView: React.FC = () => {
       workDaysPerMonth: parseInt(workDaysPerMonth, 10) || 25,
       reserveFundBalance: parseFloat(reserveFundBalance) || 0,
       initialReserveBalance: parseFloat(reserveFundBalance) || 0,
+      useBankBalanceInGoals,
     };
 
     updateProfile(vehicleData);
@@ -447,6 +449,34 @@ export const ProfileSettingsView: React.FC = () => {
                 />
               </div>
             </div>
+          </div>
+
+          {/* Toggle: Considerar Saldo Bancário nas Metas Diárias */}
+          <div className="p-3 rounded-xl bg-[#050B1A] border border-white/5 flex items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <span className="text-xs font-bold text-white flex items-center gap-1.5">
+                <PiggyBank className="w-4 h-4 text-cyan-400" />
+                Considerar Saldo Bancário no Cálculo das Metas
+              </span>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                {useBankBalanceInGoals 
+                  ? 'Ativado: o saldo disponível em conta/caixa é usado para amortizar contas imediatas, aliviando as metas diárias dos próximos dias.'
+                  : 'Desativado: o sistema calcula as metas de faturamento estritamente com base nas contas a vencer, ignorando o saldo em conta.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setUseBankBalanceInGoals(!useBankBalanceInGoals)}
+              className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
+                useBankBalanceInGoals ? 'bg-[#00D1B2]' : 'bg-slate-700'
+              }`}
+            >
+              <span
+                className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                  useBankBalanceInGoals ? 'translate-x-5' : 'translate-x-0'
+                }`}
+              />
+            </button>
           </div>
         </div>
 

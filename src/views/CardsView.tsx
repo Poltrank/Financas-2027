@@ -12,7 +12,7 @@ import {
   Layers,
   ArrowRight
 } from 'lucide-react';
-import { formatCurrency, formatRelativeDays, getNextDueDate } from '../utils/dateUtils';
+import { formatCurrency, formatRelativeDays, getNextDueDate, getObligationCycleStatus } from '../utils/dateUtils';
 import { CreditCard } from '../types';
 
 export const CardsView: React.FC = () => {
@@ -31,9 +31,10 @@ export const CardsView: React.FC = () => {
   let totalRemainingSum = 0;
 
   const cardCardsWithCalculations = creditCards.map((card) => {
-    const paid = card.paidAmount || 0;
-    const remaining = Math.max(0, card.currentInvoice - paid);
     const nextDue = getNextDueDate(card.dueDay, 'mensal', undefined, undefined, simulatedDate);
+    const cycleStatus = getObligationCycleStatus(card, nextDue.dateStr.slice(0, 7), card.currentInvoice);
+    const paid = cycleStatus.paidAmount;
+    const remaining = cycleStatus.remainingAmount;
     const daysRemaining = Math.max(1, nextDue.daysRemaining);
     const dailyPace = remaining > 0 ? remaining / daysRemaining : 0;
 
@@ -48,7 +49,7 @@ export const CardsView: React.FC = () => {
       nextDueDate: nextDue.dateStr,
       daysRemaining: nextDue.daysRemaining,
       dailyPace,
-      isPaid: remaining === 0,
+      isPaid: cycleStatus.isPaid,
     };
   });
 
@@ -243,7 +244,12 @@ export const CardsView: React.FC = () => {
 
                   <div className="flex items-center gap-2">
                     <button
-                      onClick={() => setPartialPaymentTarget({ type: 'card', item: card })}
+                      onClick={() => setPartialPaymentTarget({ 
+                        type: 'card', 
+                        item: card, 
+                        targetCycle: nextDueDate.slice(0, 7),
+                        targetDate: nextDueDate 
+                      })}
                       className="px-3.5 py-1.5 rounded-xl bg-[#00D1B2] hover:bg-[#00c4a7] text-slate-950 font-bold text-xs shadow-sm shadow-[#00D1B2]/20 transition-all cursor-pointer flex items-center gap-1"
                     >
                       <CheckCircle2 className="w-3.5 h-3.5" />
