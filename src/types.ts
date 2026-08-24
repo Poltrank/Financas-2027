@@ -117,6 +117,7 @@ export interface DailyEarning {
   outros: number;
   totalGross: number;
   fuelCost: number;
+  appFeeCost?: number; // Taxa da Uber/99
   otherCosts: number;
   totalCosts: number;
   netProfit: number;

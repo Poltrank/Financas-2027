@@ -645,7 +645,7 @@ export const FinancialProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   // Daily Earnings CRUD
   const addOrUpdateDailyEarning = (earningData: Omit<DailyEarning, 'id' | 'userId'> & { id?: string }) => {
     const totalGross = (earningData.uber || 0) + (earningData.novenove || 0) + (earningData.ifood || 0) + (earningData.indrive || 0) + (earningData.outros || 0);
-    const totalCosts = (earningData.fuelCost || 0) + (earningData.otherCosts || 0);
+    const totalCosts = (earningData.fuelCost || 0) + (earningData.appFeeCost || 0) + (earningData.otherCosts || 0);
     const netProfit = totalGross - totalCosts;
 
     setDailyEarnings((prev) => {

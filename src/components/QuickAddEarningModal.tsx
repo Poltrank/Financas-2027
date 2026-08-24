@@ -34,6 +34,7 @@ export const QuickAddEarningModal: React.FC = () => {
   const [indrive, setIndrive] = useState<string>('');
   const [outros, setOutros] = useState<string>('');
   const [fuelCost, setFuelCost] = useState<string>('');
+  const [appFeeCost, setAppFeeCost] = useState<string>('');
   const [otherCosts, setOtherCosts] = useState<string>('');
   const [hoursWorked, setHoursWorked] = useState<string>('');
   const [kmDriven, setKmDriven] = useState<string>('');
@@ -52,6 +53,7 @@ export const QuickAddEarningModal: React.FC = () => {
       setIndrive(existing.indrive > 0 ? String(existing.indrive) : '');
       setOutros(existing.outros > 0 ? String(existing.outros) : '');
       setFuelCost(existing.fuelCost > 0 ? String(existing.fuelCost) : '');
+      setAppFeeCost(existing.appFeeCost && existing.appFeeCost > 0 ? String(existing.appFeeCost) : '');
       setOtherCosts(existing.otherCosts > 0 ? String(existing.otherCosts) : '');
       setHoursWorked(existing.hoursWorked ? String(existing.hoursWorked) : '');
       setKmDriven(existing.kmDriven ? String(existing.kmDriven) : '');
@@ -64,6 +66,7 @@ export const QuickAddEarningModal: React.FC = () => {
       setIndrive('');
       setOutros('');
       setFuelCost('');
+      setAppFeeCost('');
       setOtherCosts('');
       setHoursWorked('');
       setKmDriven('');
@@ -82,6 +85,7 @@ export const QuickAddEarningModal: React.FC = () => {
       setIndrive(existing.indrive > 0 ? String(existing.indrive) : '');
       setOutros(existing.outros > 0 ? String(existing.outros) : '');
       setFuelCost(existing.fuelCost > 0 ? String(existing.fuelCost) : '');
+      setAppFeeCost(existing.appFeeCost && existing.appFeeCost > 0 ? String(existing.appFeeCost) : '');
       setOtherCosts(existing.otherCosts > 0 ? String(existing.otherCosts) : '');
       setHoursWorked(existing.hoursWorked ? String(existing.hoursWorked) : '');
       setKmDriven(existing.kmDriven ? String(existing.kmDriven) : '');
@@ -94,6 +98,7 @@ export const QuickAddEarningModal: React.FC = () => {
       setIndrive('');
       setOutros('');
       setFuelCost('');
+      setAppFeeCost('');
       setOtherCosts('');
       setHoursWorked('');
       setKmDriven('');
@@ -110,8 +115,9 @@ export const QuickAddEarningModal: React.FC = () => {
   const totalGross = nUber + nNovenove + nIndrive + nOutros;
 
   const nFuel = parseFloat(fuelCost) || 0;
+  const nAppFee = parseFloat(appFeeCost) || 0;
   const nOtherCosts = parseFloat(otherCosts) || 0;
-  const totalCosts = nFuel + nOtherCosts;
+  const totalCosts = nFuel + nAppFee + nOtherCosts;
 
   const netProfit = totalGross - totalCosts;
   const marginPercent = totalGross > 0 ? Math.round((netProfit / totalGross) * 100) : 0;
@@ -126,6 +132,7 @@ export const QuickAddEarningModal: React.FC = () => {
       outros: nOutros,
       totalGross,
       fuelCost: nFuel,
+      appFeeCost: nAppFee,
       otherCosts: nOtherCosts,
       totalCosts,
       netProfit,
@@ -271,7 +278,7 @@ export const QuickAddEarningModal: React.FC = () => {
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {/* Combustível */}
               <div className="bg-[#050B1A] p-2.5 rounded-xl border border-white/5 space-y-1">
                 <span className="text-[11px] font-bold text-slate-300 block">Combustível / Recarga</span>
@@ -284,6 +291,23 @@ export const QuickAddEarningModal: React.FC = () => {
                     placeholder="0,00"
                     value={fuelCost}
                     onChange={(e) => setFuelCost(e.target.value)}
+                    className="w-full bg-[#0E1629] border border-white/10 rounded-lg pl-8 pr-2.5 py-1.5 text-sm text-white font-mono-num focus:outline-none focus:border-[#FF3860]"
+                  />
+                </div>
+              </div>
+
+              {/* Taxa da Uber/99 */}
+              <div className="bg-[#050B1A] p-2.5 rounded-xl border border-white/5 space-y-1">
+                <span className="text-[11px] font-bold text-slate-300 block">Taxa da Uber/99</span>
+                <div className="relative">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-500 font-bold">R$</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    placeholder="0,00"
+                    value={appFeeCost}
+                    onChange={(e) => setAppFeeCost(e.target.value)}
                     className="w-full bg-[#0E1629] border border-white/10 rounded-lg pl-8 pr-2.5 py-1.5 text-sm text-white font-mono-num focus:outline-none focus:border-[#FF3860]"
                   />
                 </div>

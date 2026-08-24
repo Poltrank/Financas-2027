@@ -359,12 +359,15 @@ export const TodayGoalCard: React.FC = () => {
               </div>
 
               <div className="bg-[#050B1A] border border-white/5 rounded-xl p-3 text-left">
-                <span className="text-[10px] text-slate-400 uppercase font-semibold block">Combustível / Energia</span>
-                <span className="text-lg sm:text-xl font-extrabold text-amber-300 font-mono-num mt-0.5 block">
-                  {formatCurrency(todayEarning.fuelCost || 0)}
+                <span className="text-[10px] text-slate-400 uppercase font-semibold block">Custos Operacionais</span>
+                <span className="text-lg sm:text-xl font-extrabold text-[#FF3860] font-mono-num mt-0.5 block">
+                  {formatCurrency(todayEarning.totalCosts || 0)}
                 </span>
-                <span className="text-[10px] text-slate-400 mt-0.5 block">
-                  {todayEarning.kmDriven ? `${todayEarning.kmDriven} km rodados` : 'Custos operacionais'}
+                <span className="text-[10px] text-slate-400 mt-0.5 block truncate">
+                  {todayEarning.fuelCost > 0 ? `Comb: ${formatCurrency(todayEarning.fuelCost)}` : ''}
+                  {todayEarning.appFeeCost && todayEarning.appFeeCost > 0 ? ` • Taxas: ${formatCurrency(todayEarning.appFeeCost)}` : ''}
+                  {!todayEarning.fuelCost && (!todayEarning.appFeeCost || todayEarning.appFeeCost === 0) && (todayEarning.otherCosts || 0) > 0 ? `Outros: ${formatCurrency(todayEarning.otherCosts)}` : ''}
+                  {todayEarning.totalCosts === 0 ? 'Sem custos' : ''}
                 </span>
               </div>
 
