@@ -15,7 +15,7 @@ import {
   X
 } from 'lucide-react';
 import { formatCurrency, formatRelativeDays, getNextDueDate, formatShortDateBR, getObligationCycleStatus } from '../utils/dateUtils';
-import { Expense, CreditCard } from '../types';
+import { Expense, CreditCard, EXPENSE_CATEGORY_CONFIG } from '../types';
 
 export const NextExpensesList: React.FC = () => {
   const {
@@ -105,7 +105,7 @@ export const NextExpensesList: React.FC = () => {
       originalId: exp.id,
       type: 'expense',
       name: exp.name,
-      categoryLabel: exp.frequency === 'anual' ? 'Despesa Anual' : exp.frequency === 'unica' ? 'Despesa Única' : exp.category,
+      categoryLabel: exp.frequency === 'anual' ? 'Despesa Anual' : exp.frequency === 'unica' ? 'Despesa Única' : (EXPENSE_CATEGORY_CONFIG[exp.category]?.label || exp.category),
       totalAmount: exp.amount,
       paidAmount: cycleStatus.paidAmount,
       remainingAmount: cycleStatus.remainingAmount,

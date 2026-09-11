@@ -14,8 +14,34 @@ export type ExpenseCategory =
   | 'pneus'
   | 'oleo'
   | 'alimentacao'
+  | 'ifood'
+  | 'mercado'
+  | 'passeios'
   | 'impostos'
   | 'outros';
+
+export const EXPENSE_CATEGORY_CONFIG: Record<ExpenseCategory, { label: string; icon: string }> = {
+  financiamento: { label: 'Financiamento do Carro', icon: '🚗' },
+  aluguel: { label: 'Aluguel do Carro / Casa', icon: '🏠' },
+  seguro: { label: 'Seguro / Proteção Veicular', icon: '🛡️' },
+  ipva: { label: 'IPVA', icon: '📄' },
+  licenciamento: { label: 'Licenciamento Detran', icon: '📑' },
+  manutencao: { label: 'Manutenção / Mecânica', icon: '🔧' },
+  oleo: { label: 'Troca de Óleo e Filtros', icon: '🛢️' },
+  pneus: { label: 'Pneus / Alinhamento', icon: '🛞' },
+  combustivel: { label: 'Combustível Fixo', icon: '⛽' },
+  internet: { label: 'Internet / Celular 5G', icon: '📶' },
+  energia: { label: 'Energia Elétrica', icon: '⚡' },
+  agua: { label: 'Água / Saneamento', icon: '💧' },
+  telefone: { label: 'Telefone', icon: '📱' },
+  alimentacao: { label: 'Alimentação Diária', icon: '🍔' },
+  mercado: { label: 'Mercado', icon: '🛒' },
+  ifood: { label: 'Ifood', icon: '🛵' },
+  passeios: { label: 'Passeios', icon: '🌴' },
+  impostos: { label: 'Impostos / MEI', icon: '🏛️' },
+  outros: { label: 'Outras Despesas', icon: '📦' },
+  cartao: { label: 'Cartão de Crédito', icon: '💳' },
+};
 
 export type ExpenseFrequency = 'mensal' | 'anual' | 'unica';
 

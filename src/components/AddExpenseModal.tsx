@@ -18,7 +18,10 @@ const CATEGORIES: { id: ExpenseCategory; label: string; icon: string }[] = [
   { id: 'energia', label: 'Energia Elétrica', icon: '⚡' },
   { id: 'agua', label: 'Água / Saneamento', icon: '💧' },
   { id: 'telefone', label: 'Telefone', icon: '📱' },
-  { id: 'alimentacao', label: 'Alimentação Fixa', icon: '🍔' },
+  { id: 'alimentacao', label: 'Alimentação Diária', icon: '🍔' },
+  { id: 'mercado', label: 'Mercado', icon: '🛒' },
+  { id: 'ifood', label: 'Ifood', icon: '🛵' },
+  { id: 'passeios', label: 'Passeios', icon: '🌴' },
   { id: 'impostos', label: 'Impostos / MEI', icon: '🏛️' },
   { id: 'outros', label: 'Outras Despesas', icon: '📦' },
 ];

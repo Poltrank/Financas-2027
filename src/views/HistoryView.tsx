@@ -41,7 +41,7 @@ import {
   Check
 } from 'lucide-react';
 import { formatCurrency, formatShortDateBR, getObligationCycleStatus } from '../utils/dateUtils';
-import { DailyEarning, Expense, CreditCard, ExpenseStatus } from '../types';
+import { DailyEarning, Expense, CreditCard, ExpenseStatus, EXPENSE_CATEGORY_CONFIG, ExpenseCategory } from '../types';
 
 export const HistoryView: React.FC = () => {
   const {
@@ -219,7 +219,7 @@ export const HistoryView: React.FC = () => {
         list.push({
           id: exp.id,
           name: exp.name,
-          category: exp.category || 'Geral',
+          category: EXPENSE_CATEGORY_CONFIG[exp.category as ExpenseCategory]?.label || exp.category || 'Geral',
           type: 'fixa',
           amount: exp.amount,
           paidAmount: cycleStatus.paidAmount,
@@ -340,7 +340,7 @@ export const HistoryView: React.FC = () => {
       if (exp.amount > 0) {
         items.push({
           name: exp.name,
-          category: exp.category,
+          category: EXPENSE_CATEGORY_CONFIG[exp.category as ExpenseCategory]?.label || exp.category,
           amount: exp.amount,
           percentageOfTotal: grandTotalCosts > 0 ? Math.round((exp.amount / grandTotalCosts) * 100) : 0,
           type: 'fixa',

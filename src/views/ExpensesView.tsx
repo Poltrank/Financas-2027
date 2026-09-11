@@ -16,7 +16,7 @@ import {
   Tag
 } from 'lucide-react';
 import { formatCurrency, formatRelativeDays, getNextDueDate, getObligationCycleStatus } from '../utils/dateUtils';
-import { Expense } from '../types';
+import { Expense, EXPENSE_CATEGORY_CONFIG } from '../types';
 
 export const ExpensesView: React.FC = () => {
   const {
@@ -217,8 +217,9 @@ export const ExpensesView: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-2 text-xs text-slate-400 mt-1">
-                      <span className="capitalize px-2 py-0.5 rounded bg-[#050B1A] border border-white/5 text-[10px] font-semibold text-cyan-300">
-                        {exp.category}
+                      <span className="px-2 py-0.5 rounded bg-[#050B1A] border border-white/5 text-[10px] font-semibold text-cyan-300 flex items-center gap-1">
+                        <span>{EXPENSE_CATEGORY_CONFIG[exp.category]?.icon || '🏷️'}</span>
+                        <span>{EXPENSE_CATEGORY_CONFIG[exp.category]?.label || exp.category}</span>
                       </span>
                       <span>•</span>
                       <span>
