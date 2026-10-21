@@ -4,7 +4,7 @@ import {
   Home, 
   Target, 
   CreditCard as CreditCardIcon, 
-  Receipt, 
+  CircleDollarSign, 
   CalendarDays, 
   BarChart3 
 } from 'lucide-react';
@@ -16,7 +16,7 @@ export const BottomNav: React.FC = () => {
     { id: 'dashboard', label: 'Início', icon: Home },
     { id: 'goals', label: 'Metas', icon: Target },
     { id: 'cards', label: 'Cartões', icon: CreditCardIcon },
-    { id: 'expenses', label: 'Despesas', icon: Receipt },
+    { id: 'expenses', label: 'Receitas', icon: CircleDollarSign },
     { id: 'calendar', label: 'Calendário', icon: CalendarDays },
     { id: 'history', label: 'Histórico', icon: BarChart3 },
   ] as const;

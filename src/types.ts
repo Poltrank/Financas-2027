@@ -74,6 +74,7 @@ export interface UserProfile {
   goalType?: GoalType; // 'liquida' | 'bruta'
   monthlyGoalNet: number; // Meta líquida que o motorista quer levar para casa (ex: R$ 5.000)
   monthlyGoalGross?: number; // Meta bruta de faturamento total mensal
+  salaryGoalTargetDate?: string; // Data desejada do mês/prazo para atingir o salário (ex: '2026-11-15')
   workDaysPerWeek: number; // Dias trabalhados por semana (ex: 6)
   workDaysPerMonth?: number; // Dias trabalhados por mês (ex: 25)
   routineLocked?: boolean; // Trava contra toques acidentais nos parâmetros
@@ -203,4 +204,10 @@ export interface FinancialCalculationResult {
   healthScore: number; // 0 a 100
   healthTitle: string;
   healthMessage: string;
+
+  // Informações de Prazo da Meta / Salário
+  salaryGoalTargetDate?: string;
+  salaryGoalDaysRemaining?: number;
+  salaryGoalWorkingDaysRemaining?: number;
 }
+

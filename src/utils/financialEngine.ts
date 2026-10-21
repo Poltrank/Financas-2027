@@ -256,9 +256,29 @@ export function calculateFinancialEngine(
   // Monthly Driver Income Target & Operational Buffer
   // Convert driver's monthly net target to a daily requirement adjusted by working days per week
   const workDaysPerWeek = Math.max(1, Math.min(7, profile.workDaysPerWeek || 6));
-  const workingDaysInMonth = Math.round((workDaysPerWeek / 7) * 30);
-  const dailyDriverNetShare = (profile.monthlyGoalNet || 4000) / workingDaysInMonth;
-  const dailyAnnualProvisionShare = totalAnnualProvisionsMonthly / workingDaysInMonth;
+  const defaultWorkingDaysInMonth = Math.round((workDaysPerWeek / 7) * 30);
+
+  let targetWorkingDays = profile.workDaysPerMonth || defaultWorkingDaysInMonth;
+  let targetDaysRemaining = 0;
+  let targetWorkingDaysRemaining = targetWorkingDays;
+
+  if (profile.salaryGoalTargetDate) {
+    const currTime = parseDateString(currentDateStr).getTime();
+    const targetTime = parseDateString(profile.salaryGoalTargetDate).getTime();
+    const diffDays = Math.round((targetTime - currTime) / (1000 * 60 * 60 * 24));
+    targetDaysRemaining = diffDays;
+    if (diffDays > 0) {
+      targetWorkingDays = Math.max(1, Math.round(diffDays * (workDaysPerWeek / 7)));
+      targetWorkingDaysRemaining = targetWorkingDays;
+    } else {
+      // Deadline is today or in the past
+      targetWorkingDays = 1;
+      targetWorkingDaysRemaining = 1;
+    }
+  }
+
+  const dailyDriverNetShare = (profile.monthlyGoalNet || 4000) / targetWorkingDays;
+  const dailyAnnualProvisionShare = totalAnnualProvisionsMonthly / defaultWorkingDaysInMonth;
 
   // Recommended Daily Target (Bottleneck obligation rate + prorated personal target share + vehicle provision)
   // Ensures driver pays bills on time AND progresses toward desired monthly salary
@@ -351,6 +371,9 @@ export function calculateFinancialEngine(
     healthScore,
     healthTitle,
     healthMessage,
+    salaryGoalTargetDate: profile.salaryGoalTargetDate,
+    salaryGoalDaysRemaining: targetDaysRemaining,
+    salaryGoalWorkingDaysRemaining: targetWorkingDaysRemaining,
   };
 }
 

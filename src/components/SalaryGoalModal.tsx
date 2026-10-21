@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useFinancial } from '../context/FinancialContext';
 import { 
   Target, 
@@ -11,9 +11,18 @@ import {
   TrendingUp,
   ArrowRight,
   Landmark,
-  HelpCircle
+  HelpCircle,
+  Clock
 } from 'lucide-react';
-import { formatCurrency } from '../utils/dateUtils';
+import { 
+  formatCurrency, 
+  formatDateBR, 
+  getTodayString, 
+  getDaysUntilDate, 
+  getDefaultGoalTargetDate, 
+  calculateWorkDaysRemaining,
+  getDaysInMonth
+} from '../utils/dateUtils';
 import { GoalType } from '../types';
 
 export const SalaryGoalModal: React.FC = () => {
@@ -24,8 +33,11 @@ export const SalaryGoalModal: React.FC = () => {
     updateProfile,
     expenses,
     creditCards,
-    calculation
+    calculation,
+    simulatedDate
   } = useFinancial();
+
+  const todayStr = simulatedDate || getTodayString();
 
   const [goalType, setGoalType] = useState<GoalType>(profile.goalType || 'liquida');
   const [goalValue, setGoalValue] = useState<number>(
@@ -33,11 +45,43 @@ export const SalaryGoalModal: React.FC = () => {
       ? (profile.monthlyGoalGross || 8500) 
       : (profile.monthlyGoalNet || 5000)
   );
+  const [targetDate, setTargetDate] = useState<string>(
+    profile.salaryGoalTargetDate || getDefaultGoalTargetDate(todayStr)
+  );
   const [workDaysMonth, setWorkDaysMonth] = useState<number>(
     profile.workDaysPerMonth || Math.round((profile.workDaysPerWeek / 7) * 30) || 25
   );
   const [bankBalance, setBankBalance] = useState<number>(profile.currentBankBalance || 0);
   const [useBankBalance, setUseBankBalance] = useState<boolean>(profile.useBankBalanceInGoals !== false);
+
+  // Compute preset dates for quick selection
+  const { presetEndCurrentMonth, presetIn30Days, presetDay10NextMonth, presetEndNextMonth } = useMemo(() => {
+    const [currY, currM, currD] = todayStr.split('-').map(Number);
+    
+    // 1. End of current month
+    const lastDayCurrent = getDaysInMonth(currY, currM - 1);
+    const endCurrentMonth = `${currY}-${String(currM).padStart(2, '0')}-${String(lastDayCurrent).padStart(2, '0')}`;
+
+    // 2. In 30 days
+    const in30Date = new Date(currY, currM - 1, currD + 30, 12, 0, 0);
+    const in30Str = `${in30Date.getFullYear()}-${String(in30Date.getMonth() + 1).padStart(2, '0')}-${String(in30Date.getDate()).padStart(2, '0')}`;
+
+    // 3. Day 10 of next month
+    const nextMonthY = currM === 12 ? currY + 1 : currY;
+    const nextMonthM = currM === 12 ? 1 : currM + 1;
+    const day10Next = `${nextMonthY}-${String(nextMonthM).padStart(2, '0')}-10`;
+
+    // 4. End of next month
+    const lastDayNext = getDaysInMonth(nextMonthY, nextMonthM - 1);
+    const endNextMonth = `${nextMonthY}-${String(nextMonthM).padStart(2, '0')}-${String(lastDayNext).padStart(2, '0')}`;
+
+    return {
+      presetEndCurrentMonth: endCurrentMonth,
+      presetIn30Days: in30Str,
+      presetDay10NextMonth: day10Next,
+      presetEndNextMonth: endNextMonth,
+    };
+  }, [todayStr]);
 
   // Sync state whenever modal opens or profile updates
   useEffect(() => {
@@ -49,13 +93,14 @@ export const SalaryGoalModal: React.FC = () => {
           ? (profile.monthlyGoalGross || 8500) 
           : (profile.monthlyGoalNet || 5000)
       );
+      setTargetDate(profile.salaryGoalTargetDate || getDefaultGoalTargetDate(todayStr));
       setWorkDaysMonth(
         profile.workDaysPerMonth || Math.round((profile.workDaysPerWeek / 7) * 30) || 25
       );
       setBankBalance(profile.currentBankBalance || 0);
       setUseBankBalance(profile.useBankBalanceInGoals !== false);
     }
-  }, [isSalaryGoalModalOpen, profile]);
+  }, [isSalaryGoalModalOpen, profile, todayStr]);
 
   if (!isSalaryGoalModalOpen) return null;
 
@@ -68,9 +113,12 @@ export const SalaryGoalModal: React.FC = () => {
   const annualSlice = calculation.totalAnnualProvisionsMonthly || 0;
   const totalMonthlyCommitments = monthlyExpensesSum + creditCardsSum + annualSlice;
 
-  const validDays = Math.max(1, Math.min(31, Number(workDaysMonth) || 25));
+  // Calculate days remaining and effective working days to target date
+  const daysUntilTarget = Math.max(1, getDaysUntilDate(targetDate, todayStr));
+  const effectiveWorkDays = calculateWorkDaysRemaining(daysUntilTarget, profile.workDaysPerWeek || 6);
 
-  // Daily fixed costs
+  // Daily fixed costs & targets based on effective work days until target date
+  const validDays = Math.max(1, effectiveWorkDays);
   const dailyFixedCost = totalMonthlyCommitments / validDays;
 
   let calculatedNetDaily = 0;
@@ -101,6 +149,7 @@ export const SalaryGoalModal: React.FC = () => {
       goalType,
       monthlyGoalNet: Math.round(newNet),
       monthlyGoalGross: Math.round(newGross),
+      salaryGoalTargetDate: targetDate,
       workDaysPerMonth: validDays,
       workDaysPerWeek: Math.min(7, Math.max(1, Math.round((validDays / 30) * 7))),
       currentBankBalance: Math.max(0, Number(bankBalance) || 0),
@@ -234,6 +283,97 @@ export const SalaryGoalModal: React.FC = () => {
             </div>
           </div>
 
+          {/* NOVO: Data do Mês / Prazo para Atingir a Meta */}
+          <div className="bg-[#050B1A] border border-cyan-500/30 rounded-xl p-3.5 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold text-cyan-300 uppercase tracking-wider flex items-center gap-1.5">
+                <Calendar className="w-4 h-4 text-cyan-400" />
+                Data Desejada / Prazo da Meta
+              </span>
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                {daysUntilTarget} dias restantes
+              </span>
+            </div>
+
+            <p className="text-[11px] text-slate-300 leading-relaxed">
+              💡 <strong>Entrou no fim do mês?</strong> Defina até que data pretende juntar esse salário. O aplicativo calcula a meta diária dividindo exatamente pelos <strong>{validDays} dias de trabalho restantes</strong> até a data escolhida.
+            </p>
+
+            {/* Date Input with Calendar Icon */}
+            <div className="relative">
+              <input
+                type="date"
+                required
+                value={targetDate}
+                onChange={(e) => setTargetDate(e.target.value)}
+                className="w-full bg-[#0E1629] border border-cyan-500/40 rounded-xl px-3 py-2.5 text-sm font-extrabold text-white font-mono-num focus:outline-none focus:border-cyan-400 cursor-pointer"
+              />
+            </div>
+
+            {/* Quick date presets */}
+            <div className="space-y-1">
+              <span className="text-[10px] uppercase font-bold text-slate-400 block tracking-wider">
+                Atalhos rápidos de prazo:
+              </span>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setTargetDate(presetEndCurrentMonth)}
+                  className={`px-2 py-1.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                    targetDate === presetEndCurrentMonth
+                      ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-sm'
+                      : 'bg-[#0E1629] text-slate-400 border-white/5 hover:text-white'
+                  }`}
+                >
+                  Fim deste mês
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTargetDate(presetIn30Days)}
+                  className={`px-2 py-1.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                    targetDate === presetIn30Days
+                      ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-sm'
+                      : 'bg-[#0E1629] text-slate-400 border-white/5 hover:text-white'
+                  }`}
+                >
+                  Em 30 dias
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTargetDate(presetDay10NextMonth)}
+                  className={`px-2 py-1.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                    targetDate === presetDay10NextMonth
+                      ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-sm'
+                      : 'bg-[#0E1629] text-slate-400 border-white/5 hover:text-white'
+                  }`}
+                >
+                  Dia 10 próx. mês
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTargetDate(presetEndNextMonth)}
+                  className={`px-2 py-1.5 rounded-lg text-[10px] font-bold border transition-all cursor-pointer ${
+                    targetDate === presetEndNextMonth
+                      ? 'bg-cyan-500 text-slate-950 border-cyan-400 shadow-sm'
+                      : 'bg-[#0E1629] text-slate-400 border-white/5 hover:text-white'
+                  }`}
+                >
+                  Fim próx. mês
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between text-[11px] bg-[#0E1629] px-3 py-2 rounded-lg border border-white/5 text-slate-300">
+              <span className="flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-cyan-400" />
+                Prazo: <strong>{formatDateBR(targetDate)}</strong>
+              </span>
+              <span className="text-[#00D1B2] font-bold font-mono-num">
+                ~{validDays} dias de trabalho úteis
+              </span>
+            </div>
+          </div>
+
           {/* Saldo em Conta Bancária (Opcional & 100% Manual) */}
           <div className="bg-[#050B1A] border border-white/10 rounded-xl p-3.5 space-y-2.5">
             <div className="flex items-center justify-between">
@@ -310,10 +450,10 @@ export const SalaryGoalModal: React.FC = () => {
               <div className="text-2xl sm:text-3xl font-black text-white font-mono-num italic mt-0.5 tracking-tight">
                 {formatCurrency(calculatedGrossDaily)}
               </div>
-              <p className="text-[11px] text-slate-400 mt-1 italic">
+              <p className="text-[11px] text-slate-300 mt-1.5 leading-relaxed">
                 {goalType === 'liquida'
-                  ? `* Para sobrar ${formatCurrency(calculatedNetMonthly)} limpo no mês em ${validDays} dias.`
-                  : `* Com ${formatCurrency(calculatedGrossMonthly)} bruto, sobrará ${formatCurrency(calculatedNetMonthly)} limpo em ${validDays} dias.`}
+                  ? `* Meta calculada para sobrar ${formatCurrency(calculatedNetMonthly)} limpo no bolso até ${formatDateBR(targetDate)} em ${validDays} dias de trabalho.`
+                  : `* Faturando ${formatCurrency(calculatedGrossMonthly)} bruto até ${formatDateBR(targetDate)}, sobrarão ${formatCurrency(calculatedNetMonthly)} limpos em ${validDays} dias de trabalho.`}
               </p>
             </div>
           </div>

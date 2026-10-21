@@ -1,4 +1,5 @@
 import { CreditCard, DailyEarning, Expense, UserProfile } from '../types';
+import { getDefaultGoalTargetDate } from './dateUtils';
 
 export const initialProfile: UserProfile = {
   id: 'user_default',
@@ -11,6 +12,7 @@ export const initialProfile: UserProfile = {
   goalType: 'liquida',
   monthlyGoalNet: 4000,
   monthlyGoalGross: 7500,
+  salaryGoalTargetDate: getDefaultGoalTargetDate(),
   workDaysPerWeek: 6,
   workDaysPerMonth: 25,
   ownership: 'proprio_a_vista',

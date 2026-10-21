@@ -458,9 +458,25 @@ export const TodayGoalCard: React.FC = () => {
               Meta de Hoje • {formatFullDateBR(todayDateStr)}
             </h2>
           </div>
-          <p className="text-[12px] text-slate-400 mt-0.5">
-            Calculado com base nas faturas reais e seu objetivo mensal de lucro.
-          </p>
+          <div className="flex items-center gap-2 mt-1 flex-wrap">
+            <p className="text-[12px] text-slate-400">
+              Calculado com base nas faturas reais e seu objetivo de lucro.
+            </p>
+            {profile.salaryGoalTargetDate && (
+              <button
+                type="button"
+                onClick={() => setIsSalaryGoalModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/35 text-cyan-300 text-[11px] font-bold transition-all cursor-pointer shadow-sm"
+                title="Clique para ajustar sua meta ou data limite"
+              >
+                <Calendar className="w-3 h-3 text-cyan-400" />
+                <span>Prazo: {formatShortDateBR(profile.salaryGoalTargetDate)}</span>
+                {todayCalculation.salaryGoalDaysRemaining !== undefined && todayCalculation.salaryGoalDaysRemaining > 0 && (
+                  <span className="text-slate-300 font-mono-num font-medium">({todayCalculation.salaryGoalDaysRemaining}d restantes)</span>
+                )}
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Tier Selector Chips */}

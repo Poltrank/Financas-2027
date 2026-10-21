@@ -280,3 +280,46 @@ export function getObligationCycleStatus(
   };
 }
 
+/**
+ * Calculates calendar days remaining from fromDateStr to targetDateStr.
+ * Minimum returned value can be 0 (if same day) or negative (if target date has passed).
+ */
+export function getDaysUntilDate(targetDateStr: string, fromDateStr: string = getTodayString()): number {
+  if (!targetDateStr) return 0;
+  const fromTime = parseDateString(fromDateStr).getTime();
+  const targetTime = parseDateString(targetDateStr).getTime();
+  return Math.round((targetTime - fromTime) / (1000 * 60 * 60 * 24));
+}
+
+/**
+ * Returns a smart default target date for salary goal:
+ * - If current day is <= 20, defaults to the end of the current month.
+ * - If current day is > 20 (entered late in the month!), defaults to the end of the next month (or 30 days ahead),
+ *   giving the user a realistic timeline as requested.
+ */
+export function getDefaultGoalTargetDate(fromDateStr: string = getTodayString()): string {
+  const [currY, currM, currD] = fromDateStr.split('-').map(Number);
+  
+  if (currD <= 20) {
+    // End of current month
+    const lastDayCurrentMonth = getDaysInMonth(currY, currM - 1);
+    return `${currY}-${String(currM).padStart(2, '0')}-${String(lastDayCurrentMonth).padStart(2, '0')}`;
+  } else {
+    // End of next month
+    const nextMonthYear = currM === 12 ? currY + 1 : currY;
+    const nextMonthNum = currM === 12 ? 1 : currM + 1;
+    const lastDayNextMonth = getDaysInMonth(nextMonthYear, nextMonthNum - 1);
+    return `${nextMonthYear}-${String(nextMonthNum).padStart(2, '0')}-${String(lastDayNextMonth).padStart(2, '0')}`;
+  }
+}
+
+/**
+ * Calculates the estimated working days remaining within a given span of days.
+ */
+export function calculateWorkDaysRemaining(daysRemaining: number, workDaysPerWeek: number = 6): number {
+  const validDays = Math.max(1, daysRemaining);
+  const ratio = Math.min(7, Math.max(1, workDaysPerWeek)) / 7;
+  return Math.max(1, Math.round(validDays * ratio));
+}
+
+

@@ -332,53 +332,6 @@ export const QuickAddEarningModal: React.FC = () => {
             </div>
           </div>
 
-          {/* Shift Details (Hours, Km, Rides) */}
-          <div className="grid grid-cols-3 gap-2 pt-1">
-            <div>
-              <label className="block text-[10px] text-slate-400 uppercase font-semibold mb-1">
-                Horas Online
-              </label>
-              <input
-                type="number"
-                step="0.5"
-                min="0"
-                placeholder="Ex: 8.5"
-                value={hoursWorked}
-                onChange={(e) => setHoursWorked(e.target.value)}
-                className="w-full bg-[#050B1A] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] text-slate-400 uppercase font-semibold mb-1">
-                Km Rodados
-              </label>
-              <input
-                type="number"
-                step="1"
-                min="0"
-                placeholder="Ex: 180"
-                value={kmDriven}
-                onChange={(e) => setKmDriven(e.target.value)}
-                className="w-full bg-[#050B1A] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[10px] text-slate-400 uppercase font-semibold mb-1">
-                Corridas
-              </label>
-              <input
-                type="number"
-                step="1"
-                min="0"
-                placeholder="Ex: 16"
-                value={ridesCount}
-                onChange={(e) => setRidesCount(e.target.value)}
-                className="w-full bg-[#050B1A] border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white font-mono-num focus:outline-none focus:border-[#00D1B2]"
-              />
-            </div>
-          </div>
 
           {/* Live Profit Preview Banner */}
           <div className="bg-[#050B1A] border border-[#00D1B2]/30 rounded-xl p-3 flex items-center justify-between shadow-inner">
